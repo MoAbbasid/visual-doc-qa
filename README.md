@@ -1,15 +1,16 @@
 # Visual Document QA
 
-Ask a question about a collection of PDF reports and get the answer together with the page it came from.
+Point it at a folder of PDFs, ask a question, and get the answer with the page it came from, the value marked on the page.
 Everything runs locally in a free Kaggle notebook (2x T4 GPUs). No API key.
 
-![demo](assets/demo-v2.gif)
+![demo](assets/demo-v3.gif)
 
 ## How it works
 
 1. **Parse.** Docling extracts each page's text (tables kept as Markdown), and PyMuPDF renders each page as an image.
 2. **Retrieve.** [EVIE-4.5B](https://huggingface.co/tencent/EVIE-4.5B) embeds every page *image* once. A question is matched to its 5 most relevant pages.
 3. **Read.** [Qwen3-VL-8B](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct) reads each page, writes the answer, and cites the pages it used. If the text alone is not enough (charts, figures), it reads the pages again as images.
+4. **Show.** A Gradio app with the answer, its source and the cited page, with the answer value highlighted on the page.
 
 ## Results
 
@@ -28,8 +29,10 @@ Test questions were held out during development and scored once.
 
 ## Run it
 
-Open `visual_doc_qa.ipynb` on Kaggle (**GPU T4 x2**, **Internet on**) and run all cells.
-Section 4 opens the demo. Set `RUN_BENCHMARK = True` to re-score the test sets.
+Open `visual_doc_qa.ipynb` on Kaggle (**GPU T4 x2**, **Internet on**) and run all cells. Section 4 opens the demo.
+
+- **Your own documents:** set `MY_DOCS` to a folder of PDFs (e.g. a Kaggle dataset) or list download links in `MY_DOCS_URLS`. They are parsed and indexed once at startup (about 1-2 s per page). By default it loads two example reports (World Bank, DOSM) next to the WHO situation reports.
+- **Benchmarks:** set `RUN_BENCHMARK = True` to re-score the test sets.
 
 ## Stack
 
