@@ -3,7 +3,7 @@
 Ask a question about a collection of PDF reports and get the answer together with the page it came from.
 Everything runs locally in a free Kaggle notebook (2x T4 GPUs). No API key.
 
-![demo](assets/demo.gif)
+![demo](assets/demo-v2.gif)
 
 ## How it works
 
