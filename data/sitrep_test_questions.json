@@ -1,0 +1,686 @@
+{
+ "seed": 0,
+ "source": "sitrep_export.json (Docling 2.150.0)",
+ "n": 50,
+ "questions": [
+  {
+   "id": "s01",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 27 November 2022, how many new COVID-19 cases were reported in that reporting period?",
+   "gold": "37477",
+   "gold_pages": [
+    "sit:092:1",
+    "sit:092:2",
+    "sit:092:3"
+   ],
+   "reports": [
+    92
+   ]
+  },
+  {
+   "id": "s02",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 17 April 2022, how many confirmed COVID-19 cases had been reported in Malaysia in total?",
+   "gold": "4389025",
+   "gold_pages": [
+    "sit:076:1",
+    "sit:076:2",
+    "sit:076:3"
+   ],
+   "reports": [
+    76
+   ]
+  },
+  {
+   "id": "s03",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 5 February 2023, how many new COVID-19 cases were reported in that reporting period?",
+   "gold": "3165",
+   "gold_pages": [
+    "sit:097:1",
+    "sit:097:2",
+    "sit:097:3"
+   ],
+   "reports": [
+    97
+   ]
+  },
+  {
+   "id": "s04",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 19 February 2023, how many new COVID-19 cases were reported in that reporting period?",
+   "gold": "3012",
+   "gold_pages": [
+    "sit:098:1",
+    "sit:098:2",
+    "sit:098:3"
+   ],
+   "reports": [
+    98
+   ]
+  },
+  {
+   "id": "s05",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 30 October 2022, how many confirmed COVID-19 cases had been reported in Malaysia in total?",
+   "gold": "4900051",
+   "gold_pages": [
+    "sit:090:1",
+    "sit:090:2",
+    "sit:090:3"
+   ],
+   "reports": [
+    90
+   ]
+  },
+  {
+   "id": "s06",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 10 July 2022, how many new COVID-19 cases were reported in that reporting period?",
+   "gold": "39310",
+   "gold_pages": [
+    "sit:082:1",
+    "sit:082:2",
+    "sit:082:3"
+   ],
+   "reports": [
+    82
+   ]
+  },
+  {
+   "id": "s07",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 18 September 2022, how many confirmed COVID-19 cases had been reported in Malaysia in total?",
+   "gold": "4818890",
+   "gold_pages": [
+    "sit:087:1",
+    "sit:087:2",
+    "sit:087:3"
+   ],
+   "reports": [
+    87
+   ]
+  },
+  {
+   "id": "s08",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 6 February 2022, how many new COVID-19 cases were reported in that reporting period?",
+   "gold": "48236",
+   "gold_pages": [
+    "sit:071:1",
+    "sit:071:2",
+    "sit:071:3"
+   ],
+   "reports": [
+    71
+   ]
+  },
+  {
+   "id": "s09",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 7 August 2022, how many confirmed COVID-19 cases had been reported in Malaysia in total?",
+   "gold": "4708552",
+   "gold_pages": [
+    "sit:084:1",
+    "sit:084:2",
+    "sit:084:3"
+   ],
+   "reports": [
+    84
+   ]
+  },
+  {
+   "id": "s10",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 15 May 2022, how many COVID-19 deaths had been reported in Malaysia in total?",
+   "gold": "35615",
+   "gold_pages": [
+    "sit:078:1",
+    "sit:078:2",
+    "sit:078:3"
+   ],
+   "reports": [
+    78
+   ]
+  },
+  {
+   "id": "s11",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 31 October 2021, how many COVID-19 deaths had been reported in Malaysia in total?",
+   "gold": "28912",
+   "gold_pages": [
+    "sit:065:1",
+    "sit:065:2",
+    "sit:065:3"
+   ],
+   "reports": [
+    65
+   ]
+  },
+  {
+   "id": "s12",
+   "type": "narrative",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 26 June 2022, how many COVID-19 deaths had been reported in Malaysia in total?",
+   "gold": "35746",
+   "gold_pages": [
+    "sit:081:1",
+    "sit:081:2",
+    "sit:081:3"
+   ],
+   "reports": [
+    81
+   ]
+  },
+  {
+   "id": "s13",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 25 December 2022, how many COVID-19 tests had been conducted cumulatively?",
+   "gold": "66991787",
+   "gold_pages": [
+    "sit:094:3"
+   ],
+   "reports": [
+    94
+   ]
+  },
+  {
+   "id": "s14",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 20 February 2022, how many COVID-19 tests had been conducted cumulatively?",
+   "gold": "45700707",
+   "gold_pages": [
+    "sit:072:3"
+   ],
+   "reports": [
+    72
+   ]
+  },
+  {
+   "id": "s15",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 10 July 2022, how many COVID-19 tests had been conducted cumulatively?",
+   "gold": "61374077",
+   "gold_pages": [
+    "sit:082:3"
+   ],
+   "reports": [
+    82
+   ]
+  },
+  {
+   "id": "s16",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 18 September 2022, how many vaccine doses had been administered in total?",
+   "gold": "72105683",
+   "gold_pages": [
+    "sit:087:3"
+   ],
+   "reports": [
+    87
+   ]
+  },
+  {
+   "id": "s17",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 5 February 2023, how many hospital beds in total were allocated to COVID-19?",
+   "gold": "4509",
+   "gold_pages": [
+    "sit:097:3"
+   ],
+   "reports": [
+    97
+   ]
+  },
+  {
+   "id": "s18",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 3 April 2022, how many vaccine doses had been administered in total?",
+   "gold": "68991116",
+   "gold_pages": [
+    "sit:075:3"
+   ],
+   "reports": [
+    75
+   ]
+  },
+  {
+   "id": "s19",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 11 December 2022, how many COVID-19 tests had been conducted cumulatively?",
+   "gold": "66643417",
+   "gold_pages": [
+    "sit:093:3"
+   ],
+   "reports": [
+    93
+   ]
+  },
+  {
+   "id": "s20",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 13 November 2022, how many hospital beds in total were allocated to COVID-19?",
+   "gold": "4724",
+   "gold_pages": [
+    "sit:091:3"
+   ],
+   "reports": [
+    91
+   ]
+  },
+  {
+   "id": "s21",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 27 November 2022, how many hospital beds in total were allocated to COVID-19?",
+   "gold": "4940",
+   "gold_pages": [
+    "sit:092:3"
+   ],
+   "reports": [
+    92
+   ]
+  },
+  {
+   "id": "s22",
+   "type": "table1",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 12 June 2022, how many hospital beds in total were allocated to COVID-19?",
+   "gold": "7251",
+   "gold_pages": [
+    "sit:080:3"
+   ],
+   "reports": [
+    80
+   ]
+  },
+  {
+   "id": "s23",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 17 April 2022, what was the positivity rate (%) for Johor?",
+   "gold": "4.1",
+   "gold_pages": [
+    "sit:076:4"
+   ],
+   "reports": [
+    76
+   ]
+  },
+  {
+   "id": "s24",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 5 December 2021, what was the positivity rate (%) for FT Kuala Lumpur?",
+   "gold": "2.8",
+   "gold_pages": [
+    "sit:068:4"
+   ],
+   "reports": [
+    68
+   ]
+  },
+  {
+   "id": "s25",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 6 February 2022, what was the 14-day incidence per 10 000 population for Terengganu?",
+   "gold": "11",
+   "gold_pages": [
+    "sit:071:4"
+   ],
+   "reports": [
+    71
+   ]
+  },
+  {
+   "id": "s26",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 15 May 2022, what was the COVID-19 ICU bed occupancy rate (%) for Sarawak?",
+   "gold": "1.4",
+   "gold_pages": [
+    "sit:078:4"
+   ],
+   "reports": [
+    78
+   ]
+  },
+  {
+   "id": "s27",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 12 June 2022, what was the proportion of population with 2 doses (%) for Kedah?",
+   "gold": "74.8",
+   "gold_pages": [
+    "sit:080:4"
+   ],
+   "reports": [
+    80
+   ]
+  },
+  {
+   "id": "s28",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 12 December 2021, what was the COVID-19 ICU bed occupancy rate (%) for Penang?",
+   "gold": "51.0",
+   "gold_pages": [
+    "sit:069:4"
+   ],
+   "reports": [
+    69
+   ]
+  },
+  {
+   "id": "s29",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 13 November 2022, what was the positivity rate (%) for Sabah?",
+   "gold": "9.2",
+   "gold_pages": [
+    "sit:091:4"
+   ],
+   "reports": [
+    91
+   ]
+  },
+  {
+   "id": "s30",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 7 November 2021, what was the 14-day incidence per 1000 population for Pahang?",
+   "gold": "26",
+   "gold_pages": [
+    "sit:066:4"
+   ],
+   "reports": [
+    66
+   ]
+  },
+  {
+   "id": "s31",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 11 December 2022, what was the positivity rate (%) for Johor?",
+   "gold": "1.7",
+   "gold_pages": [
+    "sit:093:4"
+   ],
+   "reports": [
+    93
+   ]
+  },
+  {
+   "id": "s32",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 27 November 2022, what was the 14-day incidence per 100 000 population for Johor?",
+   "gold": "19.6",
+   "gold_pages": [
+    "sit:092:4"
+   ],
+   "reports": [
+    92
+   ]
+  },
+  {
+   "id": "s33",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 3 April 2022, what was the Rt (point estimate) for Kelantan?",
+   "gold": "0.69",
+   "gold_pages": [
+    "sit:075:4"
+   ],
+   "reports": [
+    75
+   ]
+  },
+  {
+   "id": "s34",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 1 May 2022, what was the 14-day incidence per 1000 population for Sabah?",
+   "gold": "0.2",
+   "gold_pages": [
+    "sit:077:4"
+   ],
+   "reports": [
+    77
+   ]
+  },
+  {
+   "id": "s35",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 20 March 2022, what was the COVID-19 ICU bed occupancy rate (%) for FT Kuala Lumpur?",
+   "gold": "66.7",
+   "gold_pages": [
+    "sit:074:4"
+   ],
+   "reports": [
+    74
+   ]
+  },
+  {
+   "id": "s36",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 31 October 2021, what was the COVID-19 ICU bed occupancy rate (%) for Malacca?",
+   "gold": "42.1",
+   "gold_pages": [
+    "sit:065:4"
+   ],
+   "reports": [
+    65
+   ]
+  },
+  {
+   "id": "s37",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 20 February 2022, what was the Rt (point estimate) for Perak?",
+   "gold": "1.15",
+   "gold_pages": [
+    "sit:072:4"
+   ],
+   "reports": [
+    72
+   ]
+  },
+  {
+   "id": "s38",
+   "type": "table2",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 9 January 2022, what was the Rt (point estimate) for Johor?",
+   "gold": "0.97",
+   "gold_pages": [
+    "sit:070:4"
+   ],
+   "reports": [
+    70
+   ]
+  },
+  {
+   "id": "s39",
+   "type": "two_reports",
+   "question": "Using the WHO Malaysia COVID-19 situation reports, by how many did the cumulative number of COVID-19 deaths in Malaysia increase between the week ending 20 February 2022 and the week ending 1 May 2022?",
+   "gold": "3224",
+   "gold_pages": [
+    "sit:072:1",
+    "sit:072:2",
+    "sit:072:3",
+    "sit:077:1",
+    "sit:077:2",
+    "sit:077:3"
+   ],
+   "reports": [
+    72,
+    77
+   ],
+   "parts": [
+    "32326",
+    "35550"
+   ]
+  },
+  {
+   "id": "s40",
+   "type": "two_reports",
+   "question": "Using the WHO Malaysia COVID-19 situation reports, by how many did the cumulative number of COVID-19 deaths in Malaysia increase between the week ending 20 March 2022 and the week ending 29 May 2022?",
+   "gold": "1286",
+   "gold_pages": [
+    "sit:074:1",
+    "sit:074:2",
+    "sit:074:3",
+    "sit:079:1",
+    "sit:079:2",
+    "sit:079:3"
+   ],
+   "reports": [
+    74,
+    79
+   ],
+   "parts": [
+    "34379",
+    "35665"
+   ]
+  },
+  {
+   "id": "s41",
+   "type": "two_reports",
+   "question": "Using the WHO Malaysia COVID-19 situation reports, by how many did the cumulative number of COVID-19 deaths in Malaysia increase between the week ending 12 December 2021 and the week ending 3 April 2022?",
+   "gold": "4200",
+   "gold_pages": [
+    "sit:069:1",
+    "sit:069:2",
+    "sit:069:3",
+    "sit:075:1",
+    "sit:075:2",
+    "sit:075:3"
+   ],
+   "reports": [
+    69,
+    75
+   ],
+   "parts": [
+    "30879",
+    "35079"
+   ]
+  },
+  {
+   "id": "s42",
+   "type": "two_reports",
+   "question": "Using the WHO Malaysia COVID-19 situation reports, by how many did the cumulative number of COVID-19 deaths in Malaysia increase between the week ending 5 December 2021 and the week ending 9 January 2022?",
+   "gold": "1064",
+   "gold_pages": [
+    "sit:068:1",
+    "sit:068:2",
+    "sit:068:3",
+    "sit:070:1",
+    "sit:070:2",
+    "sit:070:3"
+   ],
+   "reports": [
+    68,
+    70
+   ],
+   "parts": [
+    "30614",
+    "31678"
+   ]
+  },
+  {
+   "id": "s43",
+   "type": "two_reports",
+   "question": "Using the WHO Malaysia COVID-19 situation reports, by how many did the cumulative number of COVID-19 deaths in Malaysia increase between the week ending 15 May 2022 and the week ending 26 June 2022?",
+   "gold": "131",
+   "gold_pages": [
+    "sit:078:1",
+    "sit:078:2",
+    "sit:078:3",
+    "sit:081:1",
+    "sit:081:2",
+    "sit:081:3"
+   ],
+   "reports": [
+    78,
+    81
+   ],
+   "parts": [
+    "35615",
+    "35746"
+   ]
+  },
+  {
+   "id": "s44",
+   "type": "two_reports",
+   "question": "Using the WHO Malaysia COVID-19 situation reports, by how many did the cumulative number of COVID-19 deaths in Malaysia increase between the week ending 17 April 2022 and the week ending 12 June 2022?",
+   "gold": "291",
+   "gold_pages": [
+    "sit:076:1",
+    "sit:076:2",
+    "sit:076:3",
+    "sit:080:1",
+    "sit:080:2",
+    "sit:080:3"
+   ],
+   "reports": [
+    76,
+    80
+   ],
+   "parts": [
+    "35421",
+    "35712"
+   ]
+  },
+  {
+   "id": "s45",
+   "type": "unanswerable",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 27 November 2022, what proportion of the population of FT Kuala Lumpur had received two vaccine doses?",
+   "gold": "NOT_FOUND",
+   "gold_pages": [
+    "sit:092:4"
+   ],
+   "reports": [
+    92
+   ],
+   "why": "cell is blank in the report"
+  },
+  {
+   "id": "s46",
+   "type": "unanswerable",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 22 January 2023, what proportion of the population of FT Putrajaya had received two vaccine doses?",
+   "gold": "NOT_FOUND",
+   "gold_pages": [
+    "sit:096:4"
+   ],
+   "reports": [
+    96
+   ],
+   "why": "cell is blank in the report"
+  },
+  {
+   "id": "s47",
+   "type": "unanswerable",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 30 October 2022, what was the Rt for Selangor?",
+   "gold": "NOT_FOUND",
+   "gold_pages": [],
+   "reports": [
+    90
+   ],
+   "why": "these reports no longer include an Rt column"
+  },
+  {
+   "id": "s48",
+   "type": "unanswerable",
+   "question": "In the state-level table of the WHO Malaysia COVID-19 situation report for the week ending 5 February 2023, what was the Rt for Sabah?",
+   "gold": "NOT_FOUND",
+   "gold_pages": [],
+   "reports": [
+    97
+   ],
+   "why": "these reports no longer include an Rt column"
+  },
+  {
+   "id": "s49",
+   "type": "unanswerable",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 16 October 2022, how many COVID-19 deaths had been reported in Malaysia in total?",
+   "gold": "NOT_FOUND",
+   "gold_pages": [],
+   "reports": [],
+   "why": "report 89 has a different layout and is not in the corpus"
+  },
+  {
+   "id": "s50",
+   "type": "unanswerable",
+   "question": "According to the WHO Malaysia COVID-19 situation report for the week ending 6 March 2022, how many COVID-19 deaths had been reported in Malaysia in total?",
+   "gold": "NOT_FOUND",
+   "gold_pages": [],
+   "reports": [],
+   "why": "report 73 could not be downloaded, so it is not in the corpus"
+  }
+ ],
+ "status": "frozen 2026-11-13 after spot-check: 16 gold values verified against the PDFs of reports 65, 66, 69, 71, 72, 75, 92"
+}

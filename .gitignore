@@ -1,0 +1,7 @@
+__pycache__/
+.ipynb_checkpoints/
+*.log
+.DS_Store
+# screen recordings are too large for GitHub; only assets/demo.gif is pushed
+*.mov
+*.mp4

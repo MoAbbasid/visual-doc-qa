@@ -1,0 +1,10 @@
+{
+  "scored_on": "2026-11-19",
+  "pipeline": "EVIE-4.5B top-5 page retrieval -> Qwen3-VL-8B reads pages as text, combines; re-reads as images if nothing found",
+  "hardware": "Kaggle 2x T4",
+  "vidore_v3_hr_test": {"n": 223, "judged_correct": [0.583, 0.520, 0.646], "judged_correct_or_partial": [0.812, 0.758, 0.861],
+                        "judge": "Qwen3-VL-8B-Instruct vs human reference answer", "note": "values are [mean, 95% CI low, 95% CI high]"},
+  "who_malaysia_sitreps_test": {"n": 50, "exact_match": [0.74, 0.62, 0.86]},
+  "retrieval_ndcg_at_10_english_test": {"vidore_v3_hr": 68.0, "vidore_v3_finance_en": 72.1},
+  "seconds_per_question_median": 28
+}
