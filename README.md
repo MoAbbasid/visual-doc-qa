@@ -18,12 +18,13 @@ Test questions were held out during development and scored once.
 | Benchmark | Questions | Result |
 |---|---|---|
 | [ViDoRe V3](https://huggingface.co/vidore) HR: EU employment reports, human-written reference answers | 223 | **58%** correct, **81%** correct or partly correct |
-| WHO Malaysia COVID-19 situation reports (31 reports, 155 pages) | 50 | **74%** exact numeric match |
+| [ViDoRe V3](https://huggingface.co/vidore) Finance-EN: bank annual reports, human-written reference answers | 216 | **62.5%** correct, **79%** correct or partly correct |
+| WHO Malaysia COVID-19 situation reports (31 reports, 155 pages) | 50 | **76%** exact numeric match |
 | Page retrieval, ViDoRe V3 HR / Finance-EN (nDCG@10) | 223 / 216 | **68.0** / **72.1** |
 
-- ViDoRe answers are graded against the reference answer by Qwen3-VL-8B. For context, the [ViDoRe V3 paper](https://arxiv.org/abs/2601.08620) reports 61–66% on HR for Gemini 3 Pro, GPT-5.2 and Qwen3-VL-235B with retrieval.
+- ViDoRe answers are graded against the reference answer by Qwen3-VL-8B. For context, the [ViDoRe V3 paper](https://arxiv.org/abs/2601.08620) reports, with retrieval, 61–66% on HR and 59.5–67.3% on Finance-EN for Qwen3-VL-235B, GPT-5.2 and Gemini 3 Pro.
 - The retrieval setup reproduces EVIE's published HR score within a point (66.9 vs 67.82 on the full multilingual set).
-- Median time: 28 s per question.
+- Median time: about 30 s per question.
 
 ## Run it
 
