@@ -56,3 +56,9 @@ Docling 2.150 · PyMuPDF · EVIE-4.5B (multi-vector page retrieval) · Qwen3-VL-
 Source: World Health Organization, WHO Malaysia, Brunei Darussalam and Singapore, *Coronavirus Disease 2019 (COVID-19) Situation Report* series, [who.int/malaysia](https://www.who.int/malaysia). © World Health Organization.
 
 This repository does not contain the reports. The notebook downloads them from who.int when it runs. The demo shows some report pages as examples.
+
+## License
+
+Copyright (c) 2026 MoAbbasid. All rights reserved.
+
+The WHO reports, the ViDoRe data and the models have their own licenses.
