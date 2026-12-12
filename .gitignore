@@ -5,3 +5,9 @@ __pycache__/
 # screen recordings are too large for GitHub; only assets/demo.gif is pushed
 *.mov
 *.mp4
+
+# local-only material, not for the repo
+# IMF country report (© IMF)
+1mysea2026001-source.pdf
+# screen recordings and GIF working frames (~250 MB)
+vdqa/
