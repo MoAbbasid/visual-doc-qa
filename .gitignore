@@ -10,4 +10,15 @@ __pycache__/
 # IMF country report (© IMF)
 1mysea2026001-source.pdf
 # screen recordings and GIF working frames (~250 MB)
-vdqa/
+/vdqa/
+
+# service data, logs and local secrets
+vdqa-data/
+logs/
+run/
+smoke_out/
+.env
+*.egg-info/
+build/
+dist/
+.venv*

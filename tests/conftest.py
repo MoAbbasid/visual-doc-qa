@@ -1,0 +1,143 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from vdqa.clients.model import HttpModelClient
+from vdqa.modelserver.app import create_app
+from vdqa.modelserver.fake import FakeBackend
+
+
+@pytest.fixture
+def fake_models():
+    backend = FakeBackend()
+    backend.load()
+    with TestClient(create_app(backend)) as http:
+        yield backend, HttpModelClient(http=http)
+
+
+class RecordingProgress:
+    def __init__(self):
+        self.stages, self.partials = [], {}
+
+    def stage(self, name, done=None, total=None):
+        self.stages.append(name)
+
+    def partial(self, key, value):
+        self.partials[key] = value
+
+
+@pytest.fixture
+def sitrep_corpus(tmp_path, fake_models):
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from vdqa.pipeline.corpus import Corpus, PageRecord
+    from vdqa.pipeline.index import PageIndex, save_index
+
+    _, client = fake_models
+    pages = []
+    for i in range(1, 7):
+        img = tmp_path / f"p{i}.png"
+        Image.new("RGB", (600, 800), (255, 255 - i * 20, 255)).save(img)
+        pages.append(PageRecord(f"sit:092:{i}", f"Report 92 (page {i})", f"page {i} " + "x" * 6000, str(img)))
+    embs = client.embed_pages([open(p.image_path, "rb").read() for p in pages])
+    save_index(tmp_path / "index.npz", [p.page_id for p in pages], embs)
+    return SimpleNamespace(corpus=Corpus(pages), index=PageIndex.load(tmp_path / "index.npz"))
+
+
+@pytest.fixture
+def worker_env(tmp_path, fake_models, sitrep_corpus):
+    import shutil
+    import time
+    from types import SimpleNamespace
+
+    from vdqa.api.cache import SqliteAnswerCache
+    from vdqa.api.store import Store
+    from vdqa.api.worker import JobWorker
+    from vdqa.config import Settings
+    from vdqa.pipeline.index import index_path
+
+    backend, client = fake_models
+    settings = Settings(api_key="k", data_dir=tmp_path / "data", model_wait_s=5)
+    store = Store(settings.data_dir / "vdqa.sqlite")
+    cid = "c_test"
+    store.create_collection(cid, "test", False)
+    store.add_document(f"{cid}:doc", cid, "report.pdf", "", 6)
+    pages = list(sitrep_corpus.corpus.pages.values())
+    store.add_pages(cid, [(p.page_id, f"{cid}:doc", i + 1, p.label, p.text, p.image_path) for i, p in enumerate(pages)])
+    index_path(settings.data_dir, cid).parent.mkdir(parents=True)
+    shutil.copy(tmp_path / "index.npz", index_path(settings.data_dir, cid))
+    store.set_collection_status(cid, "ready", version="v1")
+
+    stages: dict[str, list[str]] = {}
+    update = store.update_job
+
+    def recording_update(jid, stage=None, **kw):
+        if stage:
+            stages.setdefault(jid, []).append(stage)
+        update(jid, stage=stage, **kw)
+
+    store.update_job = recording_update
+    worker = JobWorker(store, SqliteAnswerCache(settings.data_dir / "vdqa.sqlite"), client, settings,
+                       poll_s=0.01, model_poll_s=0.01)
+
+    def ask(q):
+        return store.create_job("question", {"collection_id": cid, "question": q, "no_cache": False})
+
+    def wait(jid, timeout=10):
+        end = time.time() + timeout
+        while time.time() < end:
+            job = store.get_job(jid)
+            if job["status"] in ("done", "failed"):
+                return job
+            time.sleep(0.02)
+        raise TimeoutError(jid)
+
+    worker.start()
+    yield SimpleNamespace(backend=backend, store=store, cid=cid, worker=worker, ask=ask, wait=wait,
+                          seen_stages=lambda jid: stages.get(jid, []))
+    worker.stop()
+
+
+def _pdf_bytes(n, text="Total 37,477 cases"):
+    import pymupdf
+
+    doc = pymupdf.open()
+    for i in range(n):
+        doc.new_page().insert_text((72, 72), f"{text} for the week ending 27 November 2022 (page {i + 1})")
+    return doc.tobytes()
+
+
+@pytest.fixture
+def make_pdf():
+    return _pdf_bytes
+
+
+@pytest.fixture
+def api(tmp_path, fake_models):
+    from vdqa.api.app import create_app
+    from vdqa.config import Settings
+
+    local = tmp_path / "builtin"
+    (local / "sitreps").mkdir(parents=True)
+    (local / "examples").mkdir(parents=True)
+    (local / "sitreps" / "sitrep_092.pdf").write_bytes(_pdf_bytes(5))
+    (local / "examples" / "example.pdf").write_bytes(_pdf_bytes(2, "GDP growth 4.5"))
+    settings = Settings(api_key="k", data_dir=tmp_path / "data", builtin_dir=local)
+    _, models = fake_models
+    with TestClient(create_app(settings, models)) as c:
+        c.headers["X-API-Key"] = "k"
+        c.app.state.worker.poll_s = 0.01
+        yield c
+
+
+def poll(client, jid, timeout=20):
+    import time
+
+    end = time.time() + timeout
+    while time.time() < end:
+        job = client.get(f"/v1/jobs/{jid}").json()
+        if job["status"] in ("done", "failed"):
+            return job
+        time.sleep(0.05)
+    raise TimeoutError(jid)

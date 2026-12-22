@@ -1,0 +1,33 @@
+# API service + model service on one GPU machine. Start: docker compose up -d. Stop: docker compose down.
+services:
+  model:
+    build:
+      context: .
+      dockerfile: docker/model.Dockerfile
+    image: vdqa-model
+    volumes:
+      - hf:/hf
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    image: vdqa-api
+    env_file: .env
+    environment:
+      VDQA_MODEL_URL: http://model:8001
+    ports:
+      - "8000:8000"
+    volumes:
+      - data:/data
+    depends_on:
+      - model
+volumes:
+  hf:
+  data:
