@@ -12,7 +12,7 @@ def main() -> None:
     s = Settings.from_env()
     if s.fake_models:
         from vdqa.modelserver.fake import FakeBackend
-        backend = FakeBackend()
+        backend = FakeBackend(delay_s=s.fake_delay_s)
     else:
         from vdqa.modelserver.real import RealBackend
         backend = RealBackend()

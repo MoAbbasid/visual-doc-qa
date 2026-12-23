@@ -1,7 +1,7 @@
 """Run the API service and the model service in one L40S container on Modal.
 
 Start (from the repo folder):  modal serve deploy/modal_app.py   -> prints a public HTTPS URL; Ctrl-C stops it.
-Needs: `modal setup` done, and a Modal secret named "vdqa" with VDQA_API_KEY.
+Needs: `modal setup` done, and a Modal secret named "vdqa" with VDQA_API_KEY (and VDQA_UI_PASSWORD for /ui).
 Model weights stay on the Modal volume "vdqa-hf". Collections and jobs are on the container disk for now,
 so the built-in collections are ingested again at each start."""
 import os
@@ -20,7 +20,7 @@ image = (
     .pip_install(
         "transformers==5.13.1", "peft>=0.19,<0.20", "accelerate>=1.1", "colpali-engine==0.3.18",
         "docling==2.150.0", "psutil", "pymupdf>=1.24", "fastapi>=0.115", "uvicorn>=0.30", "httpx>=0.27",
-        "numpy>=1.26", "pillow>=10", "python-multipart>=0.0.9",
+        "numpy>=1.26", "pillow>=10", "python-multipart>=0.0.9", "gradio>=6,<7",
     )
     .run_commands(
         "pip uninstall -y torchao || true",

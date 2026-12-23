@@ -17,6 +17,7 @@ vdqa-data/
 logs/
 run/
 smoke_out/
+e2e_out/
 .env
 *.egg-info/
 build/

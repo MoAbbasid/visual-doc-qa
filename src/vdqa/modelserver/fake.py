@@ -20,8 +20,9 @@ def default_script(prompt: str, images: list[bytes], max_new_tokens: int) -> str
 
 
 class FakeBackend:
-    def __init__(self, script=None, tokens: int = 16):
+    def __init__(self, script=None, tokens: int = 16, delay_s: float = 0.0):
         self._loaded = False
+        self.delay_s = delay_s  # seconds per generate call, so a test can see the stages change
         self.script = script or default_script
         self.tokens = tokens
         self.oom_next = 0
@@ -62,4 +63,5 @@ class FakeBackend:
             self.oom_next -= 1
             raise OutOfMemory()
         t0 = time.perf_counter()
+        time.sleep(self.delay_s)
         return self.script(prompt, images, max_new_tokens), len(prompt) // 4 + 1, time.perf_counter() - t0

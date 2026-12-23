@@ -108,6 +108,15 @@ def _pdf_bytes(n, text="Total 37,477 cases"):
     return doc.tobytes()
 
 
+def make_builtin_dir(local):
+    """Small local PDFs for the two built-in collections, so no test downloads anything."""
+    (local / "sitreps").mkdir(parents=True)
+    (local / "examples").mkdir(parents=True)
+    (local / "sitreps" / "sitrep_092.pdf").write_bytes(_pdf_bytes(5))
+    (local / "examples" / "example.pdf").write_bytes(_pdf_bytes(2, "GDP growth 4.5"))
+    return local
+
+
 @pytest.fixture
 def make_pdf():
     return _pdf_bytes
@@ -118,12 +127,7 @@ def api(tmp_path, fake_models):
     from vdqa.api.app import create_app
     from vdqa.config import Settings
 
-    local = tmp_path / "builtin"
-    (local / "sitreps").mkdir(parents=True)
-    (local / "examples").mkdir(parents=True)
-    (local / "sitreps" / "sitrep_092.pdf").write_bytes(_pdf_bytes(5))
-    (local / "examples" / "example.pdf").write_bytes(_pdf_bytes(2, "GDP growth 4.5"))
-    settings = Settings(api_key="k", data_dir=tmp_path / "data", builtin_dir=local)
+    settings = Settings(api_key="k", data_dir=tmp_path / "data", builtin_dir=make_builtin_dir(tmp_path / "builtin"))
     _, models = fake_models
     with TestClient(create_app(settings, models)) as c:
         c.headers["X-API-Key"] = "k"

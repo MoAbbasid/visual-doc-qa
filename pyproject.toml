@@ -26,7 +26,8 @@ model = [
     "docling==2.150.0",
     "psutil",
 ]
-ui = ["gradio>=5"]
+ui = ["gradio>=6,<7"]
+e2e = ["playwright>=1.50"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
