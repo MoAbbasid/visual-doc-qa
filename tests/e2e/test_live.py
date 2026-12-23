@@ -95,7 +95,9 @@ def test_ui_in_a_browser(live):
     expect = sync_api.expect
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 1280, "height": 1000})
+        page = browser.new_page(viewport={"width": 1280, "height": 1000}, color_scheme="dark")
+        loads = []
+        page.on("framenavigated", lambda f: loads.append(f.url) if f == page.main_frame else None)
         try:
             page.goto(f"{live.url}/")
             page.get_by_label("username").fill("vdqa")
@@ -103,6 +105,8 @@ def test_ui_in_a_browser(live):
             page.get_by_role("button", name="Login").click()
 
             page.locator("#question textarea").fill("How many cases?")
+            assert len(loads) == 2, loads  # "/" -> login form, then one load after login; a third load wipes the text
+            page.wait_for_function("!document.body.classList.contains('dark')", timeout=5_000)  # light on a dark Mac
             page.locator("#ask").click()
             expect(page.locator("#status")).to_contain_text("Reading page", timeout=10_000)  # the stage line moves
             expect(page.locator("#status")).to_contain_text("Done", timeout=30_000)

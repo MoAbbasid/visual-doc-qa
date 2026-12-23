@@ -59,8 +59,7 @@ HEADER = """
   </div>
 </div>
 """
-FORCE_LIGHT = ("() => { const u = new URL(window.location.href); if (u.searchParams.get('__theme') !== 'light') "
-               "{ u.searchParams.set('__theme', 'light'); window.location.replace(u.href); } }")
+FORCE_LIGHT = "() => { document.body.classList.remove('dark'); }"
 
 
 class AskView(NamedTuple):
