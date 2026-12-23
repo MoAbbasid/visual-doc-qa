@@ -21,7 +21,7 @@ BUILTINS = {
 }
 FIRST, LAST = 60, 98
 EXAMPLE_URLS = {
-    "worldbank-malaysia-economic-monitor-oct-2025.pdf": "https://openknowledge.worldbank.org/bitstreams/f1db452b-6e65-4b7d-99c3-5d2daaf8c0bf/download",
+    "worldbank-malaysia-economic-monitor-oct-2025.pdf": "https://openknowledge.worldbank.org/server/api/core/bitstreams/39e33781-ca7f-4f11-90e9-462364f00077/content",
     "dosm-malaysia-economic-statistics-review-oct-2025.pdf": "https://www.dosm.gov.my/uploads/release-content/file_20260331095028.pdf",
 }
 BROWSER_HDR = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) "
