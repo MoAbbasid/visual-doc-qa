@@ -91,14 +91,19 @@ def upload(request: Request, file: UploadFile = File(...), name: str = Form(...,
         check_pdf(data)
     except UploadError as e:
         raise HTTPException(e.status, e.message) from None
-    if queue_full(request):
+    if queue_full(request):  # cheap early answer; the job insert below makes the real check
         return too_busy()
     cid = new_id("c")
     cdir = collection_dir(st.settings.data_dir, cid)
     cdir.mkdir(parents=True, exist_ok=True)
     (cdir / "doc_000.pdf").write_bytes(data)
     st.store.create_collection(cid, name.strip(), False)
-    jid = st.store.create_job("ingest", {"collection_id": cid, "file_label": clean_label(file.filename)})
+    jid = st.store.create_job("ingest", {"collection_id": cid, "file_label": clean_label(file.filename)},
+                              limit=st.settings.queue_limit)
+    if jid is None:  # the queue filled up since the early check
+        st.store.delete_collection(cid)
+        shutil.rmtree(cdir, ignore_errors=True)
+        return too_busy()
     return {"collection_id": cid, "job_id": jid}
 
 
@@ -139,9 +144,10 @@ def ask(body: QuestionIn, request: Request):
         if hit is not None:
             jid = st.store.create_job("question", req, status="done", result={**hit, "cached": True})
             return {"job_id": jid, "cached": True}
-    if queue_full(request):
+    jid = st.store.create_job("question", req, limit=st.settings.queue_limit)
+    if jid is None:
         return too_busy()
-    return {"job_id": st.store.create_job("question", req), "cached": False}
+    return {"job_id": jid, "cached": False}
 
 
 @v1.get("/jobs/{jid}")

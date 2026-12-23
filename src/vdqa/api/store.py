@@ -106,13 +106,21 @@ class Store:
         return rows[0] if rows else None
 
     # jobs
-    def create_job(self, kind: str, request: dict, status: str = "queued", result: dict | None = None) -> str:
+    def create_job(self, kind: str, request: dict, status: str = "queued", result: dict | None = None,
+                   limit: int | None = None) -> str | None:
+        """With a limit, add the job only if fewer than `limit` jobs wait, and return None if not.
+        The count and the insert hold the lock together, so parallel requests cannot pass the limit."""
         jid = new_id("j")
         now = time.time()
-        self._x("INSERT INTO jobs (id, kind, status, request_json, result_json, created_at, finished_at) "
-                "VALUES (?,?,?,?,?,?,?)",
-                (jid, kind, status, json.dumps(request), json.dumps(result) if result is not None else None, now,
-                 now if status == "done" else None))
+        with self.lock:
+            if limit is not None:
+                waiting = self.db.execute("SELECT COUNT(*) FROM jobs WHERE status='queued'").fetchone()[0]
+                if waiting >= limit:
+                    return None
+            self.db.execute("INSERT INTO jobs (id, kind, status, request_json, result_json, created_at, finished_at) "
+                            "VALUES (?,?,?,?,?,?,?)",
+                            (jid, kind, status, json.dumps(request), json.dumps(result) if result is not None else None,
+                             now, now if status == "done" else None))
         return jid
 
     def claim_next_job(self) -> dict | None:
