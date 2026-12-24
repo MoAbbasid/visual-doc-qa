@@ -49,29 +49,64 @@ EXAMPLES = [
 ]
 
 HEADER = """
-<div style="display:flex;align-items:center;gap:14px;padding:6px 0 4px">
-  <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
-    <rect x="7" y="4" width="26" height="34" rx="3" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.5"/>
-    <path d="M13 13h14M13 19h14M13 25h8" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>
-    <circle cx="32" cy="32" r="8" fill="#ffffff" stroke="#0d9488" stroke-width="3"/>
-    <path d="M38 38l6 6" stroke="#0d9488" stroke-width="3.5" stroke-linecap="round"/>
+<div class="vdqa-head">
+  <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
+    <rect x="8" y="4" width="26" height="34" rx="2" fill="#ffffff" stroke="#1b2430" stroke-width="2.4"/>
+    <rect x="12" y="11.5" width="15" height="5" fill="#ffe45c"/>
+    <path d="M13 14h13M13 21h13M13 27h8" stroke="#1b2430" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="32" cy="32" r="7.5" fill="#ffffff" stroke="#1b2430" stroke-width="2.8"/>
+    <path d="M37.5 37.5l6 6" stroke="#1b2430" stroke-width="3.4" stroke-linecap="round"/>
   </svg>
   <div>
-    <div style="font-size:28px;font-weight:700;color:#0f766e;line-height:1.15">Ask your documents</div>
-    <div style="font-size:14px;color:#475569;margin-top:3px">Answers come only from the PDFs,
-      with the page they came from</div>
+    <h1>Ask your documents</h1>
+    <p>Every answer comes from the PDFs, with the page it came from and the value marked on it.</p>
   </div>
 </div>
 """
 FORCE_LIGHT = "() => { document.body.classList.remove('dark'); }"
+INK, PAPER, SHEET, RULE, MUTED, MARKER = "#1b2430", "#eef1f4", "#ffffff", "#d3d9e0", "#5b6672", "#ffe45c"
 CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap');
+.gradio-container {max-width: 1360px !important}
+.vdqa-head {display: flex; align-items: center; gap: 14px; padding: 10px 0 6px}
+.vdqa-head h1 {font-family: 'Source Serif 4', Georgia, serif; font-size: 34px; font-weight: 600; color: #1b2430;
+               margin: 0; line-height: 1.1; letter-spacing: -0.01em}
+.vdqa-head p {font-size: 15px; color: #5b6672; margin: 4px 0 0}
+#answer {border-left: 6px solid #ffe45c !important; background: #fffbe0 !important}
+#answer textarea {font-family: 'Source Serif 4', Georgia, serif !important; font-size: 21px !important;
+                  line-height: 1.45 !important; color: #1b2430 !important; background: transparent !important}
+#source textarea {color: #5b6672 !important; font-size: 15px !important}
+#status {font-size: 14px; color: #5b6672; min-height: 22px}
+#pages {background: #e4e8ec !important; border: none !important}
+#pages img {box-shadow: 0 1px 2px rgba(27,36,48,.18), 0 8px 24px rgba(27,36,48,.14); background: #fff}
+#ask {font-size: 17px !important; letter-spacing: 0.01em}
 .vdqa-loading {display: grid; grid-template-columns: 16px 1fr; gap: 4px 8px; align-items: center; margin: 6px 0;
                font-size: 14px}
-.vdqa-loading progress {grid-column: 2; width: 100%; height: 8px; accent-color: #0d9488}
-.vdqa-spin {width: 14px; height: 14px; box-sizing: border-box; border: 2px solid #99f6e4; border-top-color: #0f766e;
+.vdqa-loading progress {grid-column: 2; width: 100%; height: 6px; accent-color: #1b2430}
+.vdqa-spin {width: 14px; height: 14px; box-sizing: border-box; border: 2px solid #d3d9e0; border-top-color: #1b2430;
             border-radius: 50%; animation: vdqa-spin 0.8s linear infinite}
 @keyframes vdqa-spin {to {transform: rotate(360deg)}}
 """
+
+
+def make_theme() -> gr.themes.Base:
+    """Paper, ink and one highlighter yellow: the same yellow that marks the value on the cited page."""
+    sans = [gr.themes.GoogleFont("Public Sans"), "system-ui", "sans-serif"]
+    return gr.themes.Base(primary_hue="slate", neutral_hue="slate", font=sans, radius_size="sm").set(
+        body_background_fill=PAPER, body_text_color=INK, background_fill_primary=PAPER,
+        background_fill_secondary=PAPER, border_color_primary=RULE,
+        block_background_fill=SHEET, block_border_color=RULE, block_border_width="1px", block_shadow="none",
+        block_radius="4px", block_label_background_fill="transparent", block_label_text_color=MUTED,
+        block_label_text_weight="600", block_label_text_size="13px", block_label_border_width="0px",
+        block_title_text_color=MUTED, block_title_text_weight="600",
+        input_background_fill=SHEET, input_border_color=RULE, input_border_color_focus=INK,
+        input_shadow="none", input_shadow_focus=f"0 0 0 3px {MARKER}",
+        button_primary_background_fill=INK, button_primary_background_fill_hover="#2c3a4b",
+        button_primary_text_color="#ffffff", button_primary_border_color=INK,
+        button_secondary_background_fill=SHEET, button_secondary_border_color=RULE, button_secondary_text_color=INK,
+        color_accent=INK, color_accent_soft=MARKER, link_text_color=INK, loader_color=INK,
+        table_even_background_fill=SHEET, table_odd_background_fill="#f6f8fa", table_border_color=RULE,
+    )
 
 
 class AskView(NamedTuple):
@@ -353,4 +388,4 @@ def mount_ui(app: FastAPI, settings: Settings) -> None:
     gr.mount_gradio_app(app, build_ui(api), path="/ui", auth=login,
                         auth_message="User name: vdqa. Password: the UI password (VDQA_UI_PASSWORD).",
                         footer_links=[], run_history=False, max_file_size="30mb",
-                        theme=gr.themes.Soft(primary_hue="teal", neutral_hue="slate"), js=FORCE_LIGHT, css=CSS)
+                        theme=make_theme(), js=FORCE_LIGHT, css=CSS)
