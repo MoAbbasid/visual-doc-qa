@@ -49,7 +49,7 @@ rebuild = modal.Secret.from_dict({"VDQA_REBUILD_BUILTINS": os.environ.get("VDQA_
               secrets=[modal.Secret.from_name("vdqa"), rebuild],
               timeout=3 * 3600, scaledown_window=10 * 60, max_containers=1)
 @modal.concurrent(max_inputs=100)
-@modal.web_server(port=8000, startup_timeout=120)
+@modal.web_server(port=8000, startup_timeout=120, label="docqa")  # URL: https://<workspace>--docqa.<region>.modal.run
 def serve():
     subprocess.Popen([sys.executable, "-m", "vdqa.modelserver"], env=os.environ.copy())
     subprocess.Popen([sys.executable, "-m", "vdqa.api"], env=os.environ.copy())
