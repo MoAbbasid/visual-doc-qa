@@ -362,9 +362,10 @@ def build_ui(api: ApiClient, poll_s: float = POLL_S) -> gr.Blocks:
             return h, gr.update(height=h)
 
         outputs = [status, answer, source, info, checked, gallery]
-        ask.click(on_ask, [question, collection], outputs)
-        question.submit(on_ask, [question, collection], outputs)
-        upload.click(on_upload, [pdf, name], [upload_status, collection, loading])
+        quiet = {"show_progress": "hidden"}  # the status line shows each step: no Gradio spinner on the boxes
+        ask.click(on_ask, [question, collection], outputs, **quiet)
+        question.submit(on_ask, [question, collection], outputs, **quiet)
+        upload.click(on_upload, [pdf, name], [upload_status, collection, loading], **quiet)
         refreshed = [collection, loading, docs, docs_box, ask, timer]
         ui.load(on_refresh, None, refreshed)
         timer.tick(on_refresh, collection, refreshed)
