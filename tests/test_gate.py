@@ -1,6 +1,7 @@
+import httpx
 import pytest
 
-from vdqa.eval import wandb_log
+from vdqa.eval import gate, wandb_log
 from vdqa.eval.gate import Row, decide, load_gate_set, run_gate, summarize, summary_markdown, wait_ready
 
 
@@ -49,3 +50,44 @@ def test_summary_markdown_shows_the_verdict_and_both_runs():
     assert md.startswith("### Gate gate-v1: BLOCK")
     assert "| Correct answers | 21 of 30 | 23 of 30 |" in md and "- 2 fewer correct answers" in md and "w.b/run" in md
     assert "| Correct answers | 21 of 30 | - of - |" in summary_markdown(out, None)
+
+
+def flaky(*answers):
+    """An httpx client whose GETs give these answers in order: an exception, or a (status, json) pair."""
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        a = answers[min(len(calls), len(answers)) - 1]
+        if isinstance(a, Exception):
+            raise a
+        return httpx.Response(a[0], json=a[1])
+
+    return httpx.Client(base_url="http://t", transport=httpx.MockTransport(handler)), calls
+
+
+def test_short_network_errors_do_not_stop_the_gate(monkeypatch):
+    monkeypatch.setattr(gate, "GET_RETRY_WAIT_S", 0)
+    ready = (200, [{"id": "who-sitreps", "status": "ready"}])
+    http, calls = flaky(httpx.ConnectError("reset"), (503, {}), ready)
+    wait_ready(http, poll_s=0)
+    assert len(calls) == 3
+    http, _ = flaky(httpx.ReadTimeout("slow"), (200, {"status": "done", "result": {}}))
+    assert gate._poll(http, "j1", 0)["status"] == "done"
+    http, calls = flaky(httpx.ConnectError("down"))
+    with pytest.raises(httpx.ConnectError):
+        wait_ready(http, poll_s=0)  # a long outage still stops the gate
+    http, calls = flaky((401, {}))
+    with pytest.raises(httpx.HTTPStatusError):
+        wait_ready(http, poll_s=0)
+    assert len(calls) == 1  # a wrong key is not retried
+
+
+def test_gate_numbers_go_to_the_run_history_so_the_charts_have_data(monkeypatch):
+    pytest.importorskip("wandb")
+    logged = []
+    run = type("Run", (), {"summary": {}, "url": "u", "log": lambda self, d: logged.append(d), "finish": lambda self: None})()
+    monkeypatch.setattr(wandb_log, "_init", lambda **kw: run)
+    rows = [Row("s01", "narrative", "q1", "37477", short="37477", correct=1, total_s=4.7)]
+    assert wandb_log.log_gate(rows, summarize(rows, 1.99), True, [], "gate-v1", False) == "u"
+    assert {"questions", "correct", "exact_match", "median_s"} <= set(logged[0])

@@ -17,6 +17,8 @@ QUESTIONS = ROOT / "data" / "sitrep_test_questions.json"
 ACCEPTED = ROOT / "eval" / "accepted.json"
 MARGIN = 2
 JOB_TIMEOUT_S = 900
+GET_TRIES = 4
+GET_RETRY_WAIT_S = 5.0
 
 
 class GateError(Exception):
@@ -53,12 +55,25 @@ def load_gate_set(path: Path = GATE_SET, questions: Path = QUESTIONS) -> tuple[s
     return g["name"], [by_id[i] for i in g["ids"]]
 
 
+def _get(http: httpx.Client, path: str) -> httpx.Response:
+    """GET with a few retries on a network error or a 5xx answer. Other errors raise at once."""
+    for i in range(GET_TRIES):
+        try:
+            r = http.get(path)
+            if r.status_code < 500 or i == GET_TRIES - 1:
+                r.raise_for_status()
+                return r
+        except httpx.TransportError:
+            if i == GET_TRIES - 1:
+                raise
+        time.sleep(GET_RETRY_WAIT_S)
+
+
 def wait_ready(http: httpx.Client, collection_id: str = "who-sitreps", timeout_s: float = 1800,
                poll_s: float = 2.0) -> None:
     end = time.monotonic() + timeout_s
     while True:
-        r = http.get("/v1/collections")
-        r.raise_for_status()
+        r = _get(http, "/v1/collections")
         col = next((c for c in r.json() if c["id"] == collection_id), None)
         if col is None:
             raise GateError(f"no collection {collection_id}")
@@ -85,9 +100,7 @@ def _submit(http: httpx.Client, body: dict, wait_s: float = 600) -> str:
 def _poll(http: httpx.Client, jid: str, poll_s: float) -> dict:
     end = time.monotonic() + JOB_TIMEOUT_S
     while time.monotonic() < end:
-        r = http.get(f"/v1/jobs/{jid}")
-        r.raise_for_status()
-        job = r.json()
+        job = _get(http, f"/v1/jobs/{jid}").json()
         if job["status"] in ("done", "failed"):
             return job
         time.sleep(poll_s)

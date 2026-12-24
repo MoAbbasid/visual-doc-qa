@@ -30,7 +30,9 @@ def log_gate(rows, summary: dict, passed: bool, reasons: list[str], gate_name: s
         import wandb
 
         columns = list(asdict(rows[0])) if rows else []
-        run.log({"questions": wandb.Table(columns=columns, data=[[_cell(v) for v in asdict(r).values()] for r in rows])})
+        numbers = {k: v for k, v in summary.items() if isinstance(v, int | float)}
+        table = wandb.Table(columns=columns, data=[[_cell(v) for v in asdict(r).values()] for r in rows])
+        run.log({"questions": table, **numbers})  # in the history, so the run page charts have a point
         run.summary.update({k: v for k, v in summary.items() if v is not None})
         run.summary.update({"passed": passed, "reasons": "; ".join(reasons)})
         url = run.url
