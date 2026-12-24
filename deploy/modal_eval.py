@@ -34,7 +34,7 @@ secret = modal.Secret.from_name("vdqa")
 def gate(url: str, accepted: dict | None, accept: bool, gpu_usd_per_h: float) -> dict:
     import httpx
 
-    from vdqa.eval.gate import GateError, gate_run
+    from vdqa.eval.gate import GateError, gate_run, summary_markdown
 
     headers = {"X-API-Key": os.environ["VDQA_API_KEY"]}
     with httpx.Client(base_url=url.rstrip("/"), headers=headers, timeout=60) as http:
@@ -43,6 +43,7 @@ def gate(url: str, accepted: dict | None, accept: bool, gpu_usd_per_h: float) ->
         except (GateError, httpx.HTTPError) as e:
             return {"error": f"{type(e).__name__}: {e}"}
     out.pop("rows")
+    out["markdown"] = summary_markdown(out, accepted)
     return out
 
 
@@ -74,6 +75,13 @@ def check() -> dict:
     return {"weave": weave_url, "wandb": wandb_url}
 
 
+def _step_summary(text: str) -> None:
+    """Show the result on the GitHub Actions run page (the variable is set only there)."""
+    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(path, "a") as f:
+            f.write(text)
+
+
 @app.local_entrypoint()
 def main(url: str = "", accept: bool = False, gpu_usd_per_h: float = 1.99):
     if not url:
@@ -85,7 +93,9 @@ def main(url: str = "", accept: bool = False, gpu_usd_per_h: float = 1.99):
         out = {"error": f"{type(e).__name__}: {e}"}
     if "error" in out:
         print("the gate cannot run:", out["error"])
+        _step_summary("### Gate: cannot run\n\nSee the job log.\n")
         sys.exit(2)
+    _step_summary(out["markdown"])
     print(json.dumps(out["summary"], indent=1))
     print("PASS" if out["passed"] else "BLOCK", *[f"\n- {r}" for r in out["reasons"]])
     print("W&B run:", out["wandb_url"])

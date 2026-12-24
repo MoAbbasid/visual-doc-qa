@@ -1,8 +1,9 @@
 name: ci
 
 on:
-  push:
+  push:            # every push runs the 3 checks; a pushed v* tag also runs the deploy job
   pull_request:
+  workflow_dispatch:  # the "Run workflow" button on the Actions page: checks + deploy
 
 jobs:
   test:
@@ -40,3 +41,38 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -f docker/api.Dockerfile -t vdqa-api:ci .
+
+  # CD: only for a release (a v* tag) or the "Run workflow" button, and only after the 3 checks pass.
+  deploy:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [test, e2e, api-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30          # a stuck run stops here, and its Modal test app stops with it
+    concurrency:
+      group: deploy              # one deploy at a time
+      cancel-in-progress: false
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install "modal==1.7.1" "httpx>=0.27"
+      # 1. A temporary copy of the new code on Modal answers the 30 gate questions, then stops.
+      #    Exit code 1 (block) or 2 (cannot run) stops the job here, so the live app stays as it is.
+      - name: Gate
+        run: python deploy/release.py
+      # 2. Only after a pass: replace the live app. The sed hides the app URL in this public log.
+      - name: Deploy
+        shell: bash              # bash with pipefail, so a failed deploy still fails the step
+        env:
+          COLUMNS: "200"         # long lines stay on one line, so the sed finds the whole URL
+          TAG: ${{ github.ref_name }}  # v0.2.0, or the branch name for the button
+        run: modal deploy deploy/modal_app.py --tag "$TAG" 2>&1 | sed -E 's#https://[^ ]*modal\.run[^ ]*#<URL hidden>#g'
+      # 3. This run as a new accepted-run file. Download it and commit it to make it the new baseline.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: accepted-candidate
+          path: eval/accepted.json

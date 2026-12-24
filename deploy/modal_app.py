@@ -1,6 +1,8 @@
 """Run the API service and the model service in one L40S container on Modal.
 
 Start (from the repo folder):  modal serve deploy/modal_app.py   -> prints a public HTTPS URL; Ctrl-C stops it.
+Deploy:  modal deploy deploy/modal_app.py   -> a fixed URL. No container runs until a request comes (scale to zero).
+After the last request, the container stays on for 10 min, then stops. CD runs the gate first (deploy/release.py).
 Needs: `modal setup` done, and a Modal secret named "vdqa" with VDQA_API_KEY (and VDQA_UI_PASSWORD for /ui).
 Model weights stay on the Modal volume "vdqa-hf". The built-in collections are saved on the Modal volume "vdqa-data"
 after the first start (a snapshot), and each later start copies them back. Uploads, the answer cache and jobs are on
@@ -45,7 +47,7 @@ rebuild = modal.Secret.from_dict({"VDQA_REBUILD_BUILTINS": os.environ.get("VDQA_
 
 @app.function(gpu="L40S", cpu=4, memory=32768, volumes={"/hf": hf, "/vdqa-snapshots": snapshots},
               secrets=[modal.Secret.from_name("vdqa"), rebuild],
-              timeout=3 * 3600, scaledown_window=20 * 60, max_containers=1)
+              timeout=3 * 3600, scaledown_window=10 * 60, max_containers=1)
 @modal.concurrent(max_inputs=100)
 @modal.web_server(port=8000, startup_timeout=120)
 def serve():

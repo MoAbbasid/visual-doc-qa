@@ -1,7 +1,7 @@
 import pytest
 
 from vdqa.eval import wandb_log
-from vdqa.eval.gate import Row, decide, load_gate_set, run_gate, summarize, wait_ready
+from vdqa.eval.gate import Row, decide, load_gate_set, run_gate, summarize, summary_markdown, wait_ready
 
 
 def raising_init(**kwargs):
@@ -39,3 +39,13 @@ def test_wandb_table_takes_rows_with_missing_values(tmp_path, monkeypatch, caplo
             Row("s47", "unanswerable", "q2", "NOT_FOUND", gold_pages=[], error="model service not ready")]
     wandb_log.log_gate(rows, summarize(rows, 1.99), True, [], "gate-v1", False)
     assert "W&B logging failed" not in caplog.text
+
+
+def test_summary_markdown_shows_the_verdict_and_both_runs():
+    s = {"n": 30, "correct": 21, "hit_n": 29, "hits": 29, "failed": 0, "median_s": 4.2, "gpu_usd_per_q": 0.0023}
+    out = {"gate_set": "gate-v1", "summary": s, "passed": False, "reasons": ["2 fewer correct answers"],
+           "wandb_url": "https://w.b/run"}
+    md = summary_markdown(out, {"n": 30, "correct": 23, "hit_n": 29, "hits": 29})
+    assert md.startswith("### Gate gate-v1: BLOCK")
+    assert "| Correct answers | 21 of 30 | 23 of 30 |" in md and "- 2 fewer correct answers" in md and "w.b/run" in md
+    assert "| Correct answers | 21 of 30 | - of - |" in summary_markdown(out, None)

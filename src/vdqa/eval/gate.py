@@ -175,6 +175,21 @@ def accepted_record(summary: dict, gate_name: str, wandb_url: str | None) -> dic
             "date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")}
 
 
+def summary_markdown(out: dict, accepted: dict | None) -> str:
+    """The gate result as a short Markdown table, for the GitHub Actions run page."""
+    s, a = out["summary"], accepted or {}
+    rows = [("Correct answers", f"{s['correct']} of {s['n']}", f"{a.get('correct', '-')} of {a.get('n', '-')}"),
+            ("Retrieval hits", f"{s['hits']} of {s['hit_n']}", f"{a.get('hits', '-')} of {a.get('hit_n', '-')}"),
+            ("Failed questions", s["failed"], ""), ("Median time", f"{s['median_s']} s", ""),
+            ("GPU cost per question", f"${s['gpu_usd_per_q']}", "")]
+    lines = [f"### Gate {out['gate_set']}: {'PASS' if out['passed'] else 'BLOCK'}", "",
+             "| | This run | Accepted run |", "|---|---|---|", *[f"| {k} | {v} | {b} |" for k, v, b in rows], ""]
+    lines += [f"- {r}" for r in out["reasons"]]
+    if out.get("wandb_url"):
+        lines.append(f"- W&B run: {out['wandb_url']}")
+    return "\n".join(lines) + "\n"
+
+
 def print_row(r: Row) -> None:
     mark = "correct" if r.correct else "wrong  "
     hit = {1: "hit ", 0: "miss", None: "-   "}[r.hit]
