@@ -4,8 +4,8 @@ GitHub Actions runs this before `modal deploy` (see .github/workflows/ci.yml). F
     python deploy/release.py
 Exit code 0 = pass (deploy), 1 = block (keep the live app), 2 = the gate cannot run.
 Needs: modal and httpx, a Modal token, and eval/accepted.json (the accepted run to compare with).
-On pass, eval/accepted.json is overwritten with this run. CI keeps it only as a download; commit it to make it
-the new accepted run."""
+On pass, eval/accepted.json is overwritten with this run (a candidate: its W&B run gets the tag "candidate").
+CI keeps it only as a download; commit it to make it the new accepted run."""
 import os
 import subprocess
 import sys
@@ -51,7 +51,7 @@ def main() -> int:
             return 2
         print("test app is up, gate starts", flush=True)
         code = subprocess.call([sys.executable, "-m", "modal", "run", str(ROOT / "deploy" / "modal_eval.py"),
-                                "--url", url, "--accept"])
+                                "--url", url, "--candidate"])
     print("test app stopped. Gate exit code:", code)
     return code
 

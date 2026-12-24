@@ -1,8 +1,9 @@
 """Run the gate set on a small Modal CPU container, against the running service.
 
 Gate run (from the repo folder, while `modal serve deploy/modal_app.py` runs):
-    modal run deploy/modal_eval.py --url https://...modal.run [--accept]
+    modal run deploy/modal_eval.py --url https://...modal.run [--accept | --candidate]
 Exit code 0 = pass, 1 = block, 2 = the gate cannot run. With --accept, a passing run writes eval/accepted.json here.
+--candidate (CD) writes the same file, but the W&B run gets the tag "candidate": it is the baseline only if you commit it.
 W&B check (no GPU):
     modal run deploy/modal_eval.py::check
 Needs the Modal secret "vdqa" with VDQA_API_KEY, WANDB_API_KEY, WANDB_ENTITY and VDQA_TRACE_PROJECT.
@@ -31,7 +32,7 @@ secret = modal.Secret.from_name("vdqa")
 
 
 @app.function(cpu=1.0, memory=1024, timeout=3600, secrets=[secret])
-def gate(url: str, accepted: dict | None, accept: bool, gpu_usd_per_h: float) -> dict:
+def gate(url: str, accepted: dict | None, accept: bool, gpu_usd_per_h: float, accept_tag: str = "accepted") -> dict:
     import httpx
 
     from vdqa.eval.gate import GateError, gate_run, summary_markdown
@@ -39,7 +40,7 @@ def gate(url: str, accepted: dict | None, accept: bool, gpu_usd_per_h: float) ->
     headers = {"X-API-Key": os.environ["VDQA_API_KEY"]}
     with httpx.Client(base_url=url.rstrip("/"), headers=headers, timeout=60) as http:
         try:
-            out = gate_run(http, accepted, accept, gpu_usd_per_h)
+            out = gate_run(http, accepted, accept, gpu_usd_per_h, accept_tag=accept_tag)
         except (GateError, httpx.HTTPError) as e:
             return {"error": f"{type(e).__name__}: {e}"}
     out.pop("rows")
@@ -83,12 +84,12 @@ def _step_summary(text: str) -> None:
 
 
 @app.local_entrypoint()
-def main(url: str = "", accept: bool = False, gpu_usd_per_h: float = 1.99):
+def main(url: str = "", accept: bool = False, candidate: bool = False, gpu_usd_per_h: float = 1.99):
     if not url:
         sys.exit("pass --url with the service URL")
     accepted = json.loads(ACCEPTED.read_text()) if ACCEPTED.exists() else None
     try:
-        out = gate.remote(url, accepted, accept, gpu_usd_per_h)
+        out = gate.remote(url, accepted, accept or candidate, gpu_usd_per_h, "candidate" if candidate else "accepted")
     except Exception as e:
         out = {"error": f"{type(e).__name__}: {e}"}
     if "error" in out:
@@ -101,5 +102,5 @@ def main(url: str = "", accept: bool = False, gpu_usd_per_h: float = 1.99):
     print("W&B run:", out["wandb_url"])
     if out["record"]:
         ACCEPTED.write_text(json.dumps(out["record"], indent=1) + "\n")
-        print("accepted run written to", ACCEPTED)
+        print("candidate" if candidate else "accepted", "run written to", ACCEPTED)
     sys.exit(0 if out["passed"] else 1)

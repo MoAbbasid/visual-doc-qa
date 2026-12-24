@@ -19,10 +19,11 @@ def _cell(v):
 
 
 def log_gate(rows, summary: dict, passed: bool, reasons: list[str], gate_name: str, accepted: bool,
-             gpu_usd_per_h: float | None = None) -> str | None:
-    """The W&B run URL, or None if logging failed. A failure never changes the gate result."""
+             gpu_usd_per_h: float | None = None, accept_tag: str = "accepted") -> str | None:
+    """The W&B run URL, or None if logging failed. A failure never changes the gate result.
+    accept_tag: "accepted" for a run that becomes the baseline, "candidate" for a CD run that only offers itself."""
     try:
-        tags = ["gate", "pass" if passed else "block"] + (["accepted"] if accepted else [])
+        tags = ["gate", "pass" if passed else "block"] + ([accept_tag] if accepted else [])
         config = {"gate_set": gate_name, "pipeline_version": summary.get("pipeline_version"),
                   "gpu_usd_per_h": gpu_usd_per_h}
         run = _init(project=os.environ.get("WANDB_PROJECT", PROJECT), entity=os.environ.get("WANDB_ENTITY") or None,

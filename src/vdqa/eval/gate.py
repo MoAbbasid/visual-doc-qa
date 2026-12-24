@@ -211,7 +211,7 @@ def print_row(r: Row) -> None:
 
 
 def gate_run(http: httpx.Client, accepted: dict | None, accept: bool, gpu_usd_per_h: float, use_wandb: bool = True,
-             on_row=print_row) -> dict:
+             on_row=print_row, accept_tag: str = "accepted") -> dict:
     """The whole gate: wait for the collection, ask, score, decide, log to W&B. GateError if it cannot run."""
     gate_name, questions = load_gate_set()
     wait_ready(http)
@@ -224,7 +224,7 @@ def gate_run(http: httpx.Client, accepted: dict | None, accept: bool, gpu_usd_pe
     url = None
     if use_wandb:
         from vdqa.eval import wandb_log
-        url = wandb_log.log_gate(rows, summary, passed, reasons, gate_name, accept, gpu_usd_per_h)
+        url = wandb_log.log_gate(rows, summary, passed, reasons, gate_name, accept, gpu_usd_per_h, accept_tag)
     return {"gate_set": gate_name, "summary": summary, "passed": passed, "reasons": reasons, "wandb_url": url,
             "record": accepted_record(summary, gate_name, url) if accept else None,
             "rows": [asdict(r) for r in rows]}

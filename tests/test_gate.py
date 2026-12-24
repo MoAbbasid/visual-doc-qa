@@ -91,3 +91,16 @@ def test_gate_numbers_go_to_the_run_history_so_the_charts_have_data(monkeypatch)
     rows = [Row("s01", "narrative", "q1", "37477", short="37477", correct=1, total_s=4.7)]
     assert wandb_log.log_gate(rows, summarize(rows, 1.99), True, [], "gate-v1", False) == "u"
     assert {"questions", "correct", "exact_match", "median_s"} <= set(logged[0])
+
+
+def test_a_cd_run_is_tagged_candidate_and_only_a_manual_accept_is_tagged_accepted(monkeypatch):
+    pytest.importorskip("wandb")
+    tags = []
+    run = type("Run", (), {"summary": {}, "url": "u", "log": lambda self, d: None, "finish": lambda self: None})()
+    monkeypatch.setattr(wandb_log, "_init", lambda **kw: tags.append(kw["tags"]) or run)
+    rows = [Row("s01", "narrative", "q1", "37477", short="37477", correct=1, total_s=4.7)]
+    s = summarize(rows, 1.99)
+    wandb_log.log_gate(rows, s, True, [], "gate-v1", True, 1.99, "candidate")
+    wandb_log.log_gate(rows, s, True, [], "gate-v1", True)
+    wandb_log.log_gate(rows, s, True, [], "gate-v1", False, 1.99, "candidate")
+    assert tags == [["gate", "pass", "candidate"], ["gate", "pass", "accepted"], ["gate", "pass"]]
