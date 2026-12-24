@@ -20,14 +20,16 @@ image = (
     .pip_install(
         "transformers==5.13.1", "peft>=0.19,<0.20", "accelerate>=1.1", "colpali-engine==0.3.18",
         "docling==2.150.0", "psutil", "pymupdf>=1.24", "fastapi>=0.115", "uvicorn>=0.30", "httpx>=0.27",
-        "numpy>=1.26", "pillow>=10", "python-multipart>=0.0.9", "gradio>=6,<7",
+        "numpy>=1.26", "pillow>=10", "python-multipart>=0.0.9", "gradio>=6,<7", "weave==0.54.1",
     )
     .run_commands(
         "pip uninstall -y torchao || true",
         f"git clone -q https://github.com/Tencent/EVIE.git /opt/EVIE && git -C /opt/EVIE checkout -q {EVIE_FORK_COMMIT}",
     )
     .env({"PYTHONPATH": "/opt/vdqa/src", "EVIE_DIR": "/opt/EVIE", "HF_HOME": "/hf",
-          "VDQA_API_HOST": "0.0.0.0", "VDQA_DATA_DIR": "/root/vdqa-data", "TOKENIZERS_PARALLELISM": "false"})
+          "VDQA_API_HOST": "0.0.0.0", "VDQA_DATA_DIR": "/root/vdqa-data", "TOKENIZERS_PARALLELISM": "false",
+          "WANDB_ERROR_REPORTING": "false", "WEAVE_PRINT_CALL_LINK": "false",
+          "WEAVE_IMPLICITLY_PATCH_INTEGRATIONS": "false"})
     .add_local_dir(ROOT / "src", "/opt/vdqa/src")
 )
 

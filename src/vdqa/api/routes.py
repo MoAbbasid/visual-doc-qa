@@ -2,12 +2,14 @@
 import re
 import secrets
 import shutil
+import time
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
+from vdqa import tracing
 from vdqa.api.cache import cache_key
 from vdqa.api.store import new_id
 from vdqa.ingest.checks import MAX_BYTES, UploadError, check_pdf
@@ -140,9 +142,13 @@ def ask(body: QuestionIn, request: Request):
         raise HTTPException(409, f"the collection is {col['status']}")
     req = body.model_dump()
     if not body.no_cache:
-        hit = st.cache.get(cache_key(col["version"] or col["id"], body.question, pipeline_version()))
+        pv = pipeline_version()
+        hit = st.cache.get(cache_key(col["version"] or col["id"], body.question, pv))
         if hit is not None:
             jid = st.store.create_job("question", req, status="done", result={**hit, "cached": True})
+            tags = {"job_id": jid, "collection_id": col["id"], "pipeline_version": pv, "cache": "hit"}
+            with tracing.trace("question", tags, {"question": body.question}) as t:
+                t.output({k: hit.get(k) for k in ("answer", "short", "cited", "used")})
             return {"job_id": jid, "cached": True}
     jid = st.store.create_job("question", req, limit=st.settings.queue_limit)
     if jid is None:
@@ -166,10 +172,13 @@ def page_image(page_id: str, request: Request, highlight: str | None = None):
         raise HTTPException(404, "no such page")
     png = None
     if highlight and page["pdf_path"] and Path(page["pdf_path"]).exists():
-        try:
-            png = highlight_page(page["pdf_path"], page["page_no"], highlight)
-        except Exception:
-            png = None
+        with tracing.trace("highlight", {"page_id": page_id}) as t:
+            t0 = time.perf_counter()
+            try:
+                png = highlight_page(page["pdf_path"], page["page_no"], highlight)
+            except Exception:
+                png = None
+            t.set(value=highlight, matched=png is not None, seconds=round(time.perf_counter() - t0, 3))
     if png is None:
         png = Path(page["image_path"]).read_bytes()
     return Response(png, media_type="image/png")

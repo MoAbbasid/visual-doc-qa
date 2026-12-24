@@ -27,7 +27,7 @@ class Backend(Protocol):
     def parse(self, pdf: bytes, n_pages: int) -> list[str]: ...
     def embed_page(self, png: bytes) -> np.ndarray: ...
     def embed_question(self, text: str) -> np.ndarray: ...
-    def generate(self, prompt: str, images: list[bytes], max_new_tokens: int) -> tuple[str, int, float]: ...
+    def generate(self, prompt: str, images: list[bytes], max_new_tokens: int) -> tuple[str, int, float, int]: ...
 
 
 class EmbedPagesIn(BaseModel):
@@ -101,7 +101,7 @@ def create_app(backend: Backend) -> FastAPI:
         out = call(backend.generate, body.prompt, [b64d(s) for s in body.images], body.max_new_tokens)
         if isinstance(out, JSONResponse):
             return out
-        text, n_in, seconds = out
-        return {"text": text, "input_tokens": n_in, "seconds": seconds}
+        text, n_in, seconds, n_out = out
+        return {"text": text, "input_tokens": n_in, "seconds": seconds, "output_tokens": n_out}
 
     return app

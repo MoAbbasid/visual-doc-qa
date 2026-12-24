@@ -1,6 +1,6 @@
 from hashlib import sha256
 
-from conftest import RecordingProgress
+from conftest import RecordingProgress, not_found_script
 
 from vdqa.pipeline import qa
 from vdqa.pipeline.prompts import COMBINE_PROMPT, READ_PROMPT
@@ -13,8 +13,7 @@ def test_prompts_are_the_scored_ones():
 
 def test_not_found_starts_the_image_reread(fake_models, sitrep_corpus):
     backend, client = fake_models
-    backend.script = lambda prompt, images, n: "NONE" if prompt.startswith("You are reading") else \
-        '{"answer": "NOT_FOUND", "short": "NOT_FOUND", "pages": []}'
+    backend.script = not_found_script
     progress = RecordingProgress()
     out = qa.answer(client, sitrep_corpus.index, sitrep_corpus.corpus, "q", progress)
     assert out["used"] == "image" and out["found"] is False

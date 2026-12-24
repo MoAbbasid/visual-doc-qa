@@ -14,6 +14,59 @@ def fake_models():
         yield backend, HttpModelClient(http=http)
 
 
+def not_found_script(prompt, images, n):
+    return "NONE" if prompt.startswith("You are reading") else '{"answer": "NOT_FOUND", "short": "NOT_FOUND", "pages": []}'
+
+
+class RecordingClient:
+    """Stands in for the Weave client and keeps every call that vdqa.tracing makes."""
+
+    def __init__(self):
+        self.calls = []
+
+    def create_call(self, op, inputs, parent=None, attributes=None, display_name=None, *, use_stack=True):
+        from types import SimpleNamespace
+
+        call = SimpleNamespace(op=op, inputs=inputs, parent=parent, attributes=dict(attributes or {}), summary={},
+                               output=None, exception=None)
+        self.calls.append(call)
+        return call
+
+    def finish_call(self, call, output=None, exception=None):
+        call.output, call.exception = output, exception
+
+    def flush(self):
+        pass
+
+    @property
+    def roots(self):
+        return [(c.op, c.attributes) for c in self.calls if c.parent is None]
+
+    @property
+    def spans(self):
+        """(name, attributes and summary) of every call under the last root, in order."""
+        root = [c for c in self.calls if c.parent is None][-1]
+
+        def under(c):
+            while c.parent is not None:
+                if c.parent is root:
+                    return True
+                c = c.parent
+            return False
+
+        return [(c.op, {**c.attributes, **c.summary}) for c in self.calls if under(c)]
+
+
+@pytest.fixture
+def recorder():
+    from vdqa import tracing
+
+    client = RecordingClient()
+    tracing.set_client(client)
+    yield client
+    tracing.reset()
+
+
 class RecordingProgress:
     def __init__(self):
         self.stages, self.partials = [], {}

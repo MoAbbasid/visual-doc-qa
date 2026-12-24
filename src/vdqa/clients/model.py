@@ -21,6 +21,7 @@ class Generation:
     text: str
     input_tokens: int
     seconds: float
+    output_tokens: int = 0
 
 
 class HttpModelClient:
@@ -66,4 +67,4 @@ class HttpModelClient:
     def generate(self, prompt: str, images: list[bytes], max_new_tokens: int) -> Generation:
         j = self._post("/generate", json={"prompt": prompt, "images": [b64e(i) for i in images],
                                           "max_new_tokens": max_new_tokens})
-        return Generation(j["text"], j["input_tokens"], j["seconds"])
+        return Generation(j["text"], j["input_tokens"], j["seconds"], j.get("output_tokens", 0))

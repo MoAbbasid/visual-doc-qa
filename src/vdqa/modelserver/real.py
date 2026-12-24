@@ -86,7 +86,7 @@ class RealBackend:
     def embed_question(self, text: str) -> np.ndarray:
         return self._oom_guard(lambda: self._embed(self.evie_proc.process_queries([text])))
 
-    def generate(self, prompt: str, images: list[bytes], max_new_tokens: int) -> tuple[str, int, float]:
+    def generate(self, prompt: str, images: list[bytes], max_new_tokens: int) -> tuple[str, int, float, int]:
         ims = [_image(p) for p in images]
         content = [{"type": "image", "image": im} for im in ims] + [{"type": "text", "text": prompt}]
 
@@ -100,7 +100,9 @@ class RealBackend:
                 out = self.qwen.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
                                          pad_token_id=self.qwen_proc.tokenizer.eos_token_id)
                 n_in = int(inputs["input_ids"].shape[1])
-                return self.qwen_proc.decode(out[0][n_in:], skip_special_tokens=True), n_in, time.perf_counter() - t0
+                seconds = time.perf_counter() - t0
+                text = self.qwen_proc.decode(out[0][n_in:], skip_special_tokens=True)
+                return text, n_in, seconds, int(out.shape[1]) - n_in
 
         return self._oom_guard(run)
 

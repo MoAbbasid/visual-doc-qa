@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
-from vdqa import __version__
+from vdqa import __version__, tracing
 from vdqa.api.cache import SqliteAnswerCache
 from vdqa.api.routes import public, v1
 from vdqa.api.store import Store
@@ -26,6 +26,7 @@ def create_app(settings: Settings | None = None, models: HttpModelClient | None 
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        tracing.configure()
         db = settings.data_dir / "vdqa.sqlite"
         store = Store(db)
         n = store.fail_running_jobs("service restarted")
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None, models: HttpModelClient | None 
             worker.start()
         yield
         worker.stop()
+        tracing.flush()
 
     app = FastAPI(title="Visual document QA", version=__version__, lifespan=lifespan)
     app.include_router(public)

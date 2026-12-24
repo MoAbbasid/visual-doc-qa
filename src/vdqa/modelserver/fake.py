@@ -55,7 +55,7 @@ class FakeBackend:
         self.calls.append("embed_question")
         return _rng(text.encode()).standard_normal((8, 128)).astype(np.float16)
 
-    def generate(self, prompt: str, images: list[bytes], max_new_tokens: int) -> tuple[str, int, float]:
+    def generate(self, prompt: str, images: list[bytes], max_new_tokens: int) -> tuple[str, int, float, int]:
         self.calls.append("generate")
         self.prompts.append(prompt)
         self.image_counts.append(len(images))
@@ -64,4 +64,5 @@ class FakeBackend:
             raise OutOfMemory()
         t0 = time.perf_counter()
         time.sleep(self.delay_s)
-        return self.script(prompt, images, max_new_tokens), len(prompt) // 4 + 1, time.perf_counter() - t0
+        text = self.script(prompt, images, max_new_tokens)
+        return text, len(prompt) // 4 + 1, time.perf_counter() - t0, len(text) // 4 + 1

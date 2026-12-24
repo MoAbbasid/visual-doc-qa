@@ -1,10 +1,12 @@
 """Ingestion: render each page (PyMuPDF, 150 dpi), parse it (Docling, model service), embed it (EVIE, model
 service), then save the page index and the page records."""
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 import pymupdf
 
+from vdqa import tracing
 from vdqa.pipeline.index import collection_dir, index_path, save_index
 
 DPI = 150
@@ -34,26 +36,36 @@ def ingest(models, store, collection_id: str, docs: list[DocSpec], data_dir: Pat
     counts = [pymupdf.open(d.pdf_path).page_count for d in docs]
     total = sum(counts)
     pids, images, done = [], [], 0
-    for d, n in zip(docs, counts):
-        pdf = pymupdf.open(d.pdf_path)
-        for p in range(1, n + 1):
-            done += 1
-            progress.stage("rendering", done, total)
-            pid = f"{d.pid_prefix}:{p}"
-            img = pages_dir / f"{pid.replace(':', '_')}.png"
-            pdf[p - 1].get_pixmap(dpi=DPI).save(img)
-            pids.append(pid)
-            images.append(img)
+    with tracing.span("render", pages=total) as sp:
+        t0 = time.perf_counter()
+        for d, n in zip(docs, counts):
+            pdf = pymupdf.open(d.pdf_path)
+            for p in range(1, n + 1):
+                done += 1
+                progress.stage("rendering", done, total)
+                pid = f"{d.pid_prefix}:{p}"
+                img = pages_dir / f"{pid.replace(':', '_')}.png"
+                pdf[p - 1].get_pixmap(dpi=DPI).save(img)
+                pids.append(pid)
+                images.append(img)
+        sp.set(seconds=round(time.perf_counter() - t0, 2))
 
     texts = []
     for i, (d, n) in enumerate(zip(docs, counts)):
         progress.stage("parsing", i + 1, len(docs))
-        texts += models.parse(Path(d.pdf_path).read_bytes(), n)
+        with tracing.span("parse", pages=n, document=d.file_label) as sp:
+            t0 = time.perf_counter()
+            texts += models.parse(Path(d.pdf_path).read_bytes(), n)
+            sp.set(seconds=round(time.perf_counter() - t0, 2))
 
     embs = []
     for i in range(0, total, EMBED_BATCH):
         progress.stage("embedding", min(i + EMBED_BATCH, total), total)
-        embs += models.embed_pages([p.read_bytes() for p in images[i:i + EMBED_BATCH]])
+        batch = images[i:i + EMBED_BATCH]
+        with tracing.span("embed_pages", pages=len(batch)) as sp:
+            t0 = time.perf_counter()
+            embs += models.embed_pages([p.read_bytes() for p in batch])
+            sp.set(seconds=round(time.perf_counter() - t0, 2))
 
     save_index(index_path(data_dir, collection_id), pids, embs)
     rows, k = [], 0

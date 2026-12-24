@@ -3,6 +3,7 @@ import logging
 import threading
 import time
 
+from vdqa import tracing
 from vdqa.api.cache import AnswerCache, cache_key
 from vdqa.api.store import Store
 from vdqa.clients.model import HttpModelClient, ModelUnavailable
@@ -106,8 +107,12 @@ class JobWorker(threading.Thread):
         if col["status"] != "ready":
             raise JobError(f"collection is {col['status']}")
         corpus = Corpus(self.store.page_records(col["id"]))
-        res = qa.answer(self.models, self.index(col), corpus, req["question"], progress)
         pv = pipeline_version()
+        tags = {"job_id": job["id"], "collection_id": col["id"], "pipeline_version": pv, "cache": "miss",
+                "model_url": self.settings.model_url}
+        with tracing.trace("question", tags, {"question": req["question"]}) as t:
+            res = qa.answer(self.models, self.index(col), corpus, req["question"], progress)
+            t.output({k: res[k] for k in ("answer", "short", "cited", "used")})
         res.update(labels={p: corpus.label(p) for p in res["retrieved"]}, collection_id=col["id"], cached=False,
                    pipeline_version=pv)
         if not req.get("no_cache"):
@@ -130,7 +135,9 @@ class JobWorker(threading.Thread):
             docs = [DocSpec(cdir / "doc_000.pdf", cid, req["file_label"])]
         if not docs:
             raise JobError("no PDFs: download failed and no local files")
-        result = ingest(self.models, self.store, cid, docs, self.settings.data_dir, progress)
+        with tracing.trace("ingest", {"job_id": job["id"], "collection_id": cid}) as t:
+            result = ingest(self.models, self.store, cid, docs, self.settings.data_dir, progress)
+            t.output(result)
         version = builtins.content_version(docs) if col["builtin"] else cid
         self.store.set_collection_status(cid, "ready", version=version)
         return result
