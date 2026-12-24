@@ -12,7 +12,7 @@ from contextlib import contextmanager
 log = logging.getLogger("vdqa.tracing")
 
 QUIET = {"WANDB_ERROR_REPORTING": "false", "WEAVE_PRINT_CALL_LINK": "false",
-         "WEAVE_IMPLICITLY_PATCH_INTEGRATIONS": "false"}
+         "WEAVE_IMPLICITLY_PATCH_INTEGRATIONS": "false", "OTEL_SDK_DISABLED": "true"}
 RETRY_S = 60
 
 _client = None

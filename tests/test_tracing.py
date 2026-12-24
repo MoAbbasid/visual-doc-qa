@@ -1,3 +1,4 @@
+import os
 import sys
 import threading
 import time
@@ -33,3 +34,12 @@ def test_unreachable_wandb_does_not_slow_or_fail_jobs(worker_env, monkeypatch):
     assert tracing.configure()
     job = worker_env.wait(worker_env.ask("How many new cases?"))
     assert job["status"] == "done" and time.monotonic() - t0 < 5
+
+
+def test_tracing_turns_off_fastapi_request_spans(monkeypatch):
+    monkeypatch.setitem(sys.modules, "weave", SimpleNamespace(init=lambda name: threading.Event().wait(30)))
+    monkeypatch.setenv("WANDB_API_KEY", "x" * 40)
+    monkeypatch.setenv("VDQA_TRACE_PROJECT", "visual-doc-qa-traces")
+    monkeypatch.delenv("OTEL_SDK_DISABLED", raising=False)
+    assert tracing.configure()
+    assert os.environ["OTEL_SDK_DISABLED"] == "true"  # else FastAPI sends every request to the OTel provider of weave.init

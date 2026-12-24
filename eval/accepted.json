@@ -1,0 +1,10 @@
+{
+ "gate_set": "gate-v1",
+ "pipeline_version": "0.2.0|evie-498388f|qwen-0c351dd|prompts-fc3cdbb2",
+ "n": 30,
+ "correct": 23,
+ "hit_n": 29,
+ "hits": 29,
+ "wandb_run": "https://forge.coreweave.com/wandb/abbas11/visual-doc-qa-evals/runs/3nt7hjuk",
+ "date": "2026-12-24"
+}
