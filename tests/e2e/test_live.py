@@ -100,6 +100,8 @@ def test_ui_in_a_browser(live):
         page.on("framenavigated", lambda f: loads.append(f.url) if f == page.main_frame else None)
         try:
             page.goto(f"{live.url}/")
+            page.get_by_label("username").wait_for()
+            assert not page.evaluate("document.body.classList.contains('dark')")  # login page light on a dark Mac
             page.get_by_label("username").fill("vdqa")
             page.get_by_label("password").fill(live.password)
             page.get_by_role("button", name="Login").click()
@@ -107,6 +109,9 @@ def test_ui_in_a_browser(live):
             page.locator("#question textarea").fill("How many cases?")
             assert len(loads) == 2, loads  # "/" -> login form, then one load after login; a third load wipes the text
             page.wait_for_function("!document.body.classList.contains('dark')", timeout=5_000)  # light on a dark Mac
+            page.get_by_text("Documents in this collection").click()  # filled at the first load, before any change
+            expect(page.locator("#docs")).to_contain_text("WHO Malaysia COVID-19 Situation Report 92")
+            expect(page.locator("#ask")).to_be_enabled()
             page.locator("#ask").click()
             expect(page.locator("#status")).to_contain_text("Reading page", timeout=10_000)  # the stage line moves
             expect(page.locator("#status")).to_contain_text("Done", timeout=30_000)

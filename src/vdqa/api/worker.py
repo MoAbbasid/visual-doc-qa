@@ -4,6 +4,7 @@ import threading
 import time
 
 from vdqa import tracing
+from vdqa.api import snapshots
 from vdqa.api.cache import AnswerCache, cache_key
 from vdqa.api.store import Store
 from vdqa.clients.model import HttpModelClient, ModelUnavailable
@@ -42,7 +43,7 @@ class JobWorker(threading.Thread):
         self.poll_s, self.model_poll_s = poll_s, model_poll_s
         self.halt = threading.Event()
         self.indexes: dict[tuple[str, str], PageIndex] = {}
-        self.handlers = {"question": self.run_question, "ingest": self.run_ingest}
+        self.handlers = {"question": self.run_question, "ingest": self.run_ingest, "restore": self.run_restore}
 
     def stop(self) -> None:
         self.halt.set()
@@ -59,7 +60,7 @@ class JobWorker(threading.Thread):
         progress = StoreProgress(self.store, job["id"])
         for attempt in (1, 2):
             try:
-                if not self.wait_for_model(progress):
+                if job["kind"] != "restore" and not self.wait_for_model(progress):  # a restore needs no model
                     raise ModelUnavailable("not ready")
                 result = self.handlers[job["kind"]](job, progress)
                 self.store.finish_job(job["id"], result=result)
@@ -127,10 +128,15 @@ class JobWorker(threading.Thread):
             raise JobError("collection deleted")
         self.store.set_collection_status(cid, "ingesting")
         cdir = collection_dir(self.settings.data_dir, cid)
+        local = self.settings.builtin_dir
+        seed = self.settings.data_dir / "seed-pdfs"
+        if col["builtin"] and local is None and snapshots.seed_pdfs(self.settings.snapshot_dir, cid,
+                                                                     seed / builtins.LOCAL_SUBDIRS[cid]):
+            local = seed  # a rebuild uses the saved PDFs and downloads nothing
         if cid == "who-sitreps":
-            docs = builtins.sitrep_docs(cdir / "pdfs", self.settings.builtin_dir, progress=progress)
+            docs = builtins.sitrep_docs(cdir / "pdfs", local, progress=progress)
         elif cid == "examples":
-            docs = builtins.example_docs(cdir / "pdfs", self.settings.builtin_dir, progress=progress)
+            docs = builtins.example_docs(cdir / "pdfs", local, progress=progress)
         else:
             docs = [DocSpec(cdir / "doc_000.pdf", cid, req["file_label"])]
         if not docs:
@@ -140,4 +146,18 @@ class JobWorker(threading.Thread):
             t.output(result)
         version = builtins.content_version(docs) if col["builtin"] else cid
         self.store.set_collection_status(cid, "ready", version=version)
+        if col["builtin"] and self.settings.snapshot_dir:
+            try:
+                result["saved_pages"] = snapshots.save(self.store, self.settings.data_dir, self.settings.snapshot_dir, cid)
+            except Exception:  # the collection works; the next start ingests again
+                log.exception("snapshot not saved: %s", cid)
         return result
+
+    def run_restore(self, job: dict, progress: StoreProgress) -> dict:
+        cid = job["request"]["collection_id"]
+        try:
+            return snapshots.restore(self.store, self.settings.data_dir, self.settings.snapshot_dir, cid, progress)
+        except Exception as e:  # a broken snapshot: ingest again, which also saves a new snapshot
+            log.exception("snapshot not restored: %s; ingesting again", cid)
+            self.store.create_job("ingest", {"collection_id": cid})
+            return {"collection_id": cid, "restored": False, "error": f"{type(e).__name__}: {e}"}

@@ -11,10 +11,12 @@ from PIL import Image
 from vdqa.api.app import create_app
 from vdqa.config import Settings
 from vdqa.modelserver.fake import default_script
-from vdqa.ui.app import ask_flow, collection_choices, documents_table, stage_text, upload_flow
+from vdqa.ui.app import LOADING_TEXT, ask_flow, refresh_view, stage_text, upload_flow
 from vdqa.ui.client import ApiClient
 
 SITREP_LABEL = "WHO Malaysia COVID-19 Situation Report 92"
+EXAMPLES = "Example reports (World Bank, DOSM)"
+KEY = {"X-API-Key": "k"}
 
 
 @pytest.fixture
@@ -53,8 +55,9 @@ def not_found_script(prompt, images, max_new_tokens):
 def test_stage_text():
     assert stage_text({"status": "queued", "queue_position": 2}) == "Queued: place 2"
     run = {"status": "running"}
-    assert stage_text({**run, "stage": "waiting_for_model", "progress": None}) == \
-        "The model service is starting (about 1 min)"
+    assert stage_text({**run, "stage": "waiting_for_model", "progress": None}) == "The models are loading"
+    assert stage_text({**run, "stage": "restoring", "progress": {"done": 3, "total": 155}}) == \
+        "Loading saved page 3 of 155"
     assert stage_text({**run, "stage": "retrieving", "progress": None}) == "Finding pages"
     assert stage_text({**run, "stage": "reading", "progress": {"done": 3, "total": 5}}) == "Reading page 3 of 5"
     assert stage_text({**run, "stage": "rereading_images", "progress": {"done": 2, "total": 5}}) == \
@@ -113,18 +116,56 @@ def test_bad_upload_shows_the_api_message(ui, tmp_path):
     assert len(ui.api.collections()) == 2
 
 
-def test_dropdown_lists_only_ready_collections_and_documents(ui):
-    ui.client.app.state.store.set_collection_status("examples", "ingesting")
-    choices, note = collection_choices(ui.api)
-    assert choices == [("WHO Malaysia COVID-19 situation reports (5 pages)", "who-sitreps")]
-    assert note == "Not ready: Example reports (World Bank, DOSM) (ingesting)"
-    rows, summary = documents_table(ui.api, "who-sitreps")
-    assert rows == [[SITREP_LABEL, 5]] and summary == "1 document, 5 pages"
+def examples_loading(ui):
+    """The examples collection looks like an ingest at page 40 of 155. The worker is stopped, so nothing moves."""
+    worker, store = ui.client.app.state.worker, ui.client.app.state.store
+    worker.stop()
+    worker.join(5)
+    store.set_collection_status("examples", "ingesting")
+    jid = store.create_job("ingest", {"collection_id": "examples"})
+    assert store.claim_next_job()["id"] == jid
+    store.update_job(jid, stage="embedding", done=40, total=155)
+
+
+def test_status_shows_progress_and_greys_out_ask_for_a_loading_collection(ui):
+    examples_loading(ui)
+    v = refresh_view(ui.api, "examples")
+    assert f"{EXAMPLES}: Embedding page 40 of 155" in v.status
+    assert '<progress value="40" max="155">' in v.status and "vdqa-spin" in v.status
+    assert v.ask["interactive"] is False and v.timer["active"] is True
+    assert (f"{EXAMPLES} (loading)", "examples") in v.collection["choices"]
+    assert "value" not in v.collection  # a refresh never sets the value back: the user may have picked another one
+    assert refresh_view(ui.api, "who-sitreps").ask["interactive"] is True
+    cols = {c["id"]: c for c in ui.client.get("/v1/collections", headers=KEY).json()}
+    assert cols["examples"]["job"]["progress"] == {"done": 40, "total": 155}
+    assert cols["who-sitreps"]["job"] is None
+
+
+def test_first_load_fills_the_documents_table_and_the_timer_stops(ui):
+    v = refresh_view(ui.api, None)
+    assert v.collection["value"] == "who-sitreps"  # only at the first load, or when the collection is gone
+    assert refresh_view(ui.api, "c_gone").collection["value"] == "who-sitreps"
+    assert ("WHO Malaysia COVID-19 situation reports (5 pages)", "who-sitreps") in v.collection["choices"]
+    assert v.docs == [[SITREP_LABEL, 5]] and v.docs_box["label"] == "Documents in this collection: 1 document, 5 pages"
+    assert v.status == "" and v.timer["active"] is False and v.ask["interactive"] is True
+
+
+def test_failed_collection_shows_its_error_and_the_timer_stops(ui):
+    ui.client.app.state.store.set_collection_status("examples", "failed", error="no PDFs")
+    v = refresh_view(ui.api, "examples")
+    assert f"{EXAMPLES}: failed (no PDFs)" in v.status and "vdqa-spin" not in v.status
+    assert (f"{EXAMPLES} (failed)", "examples") in v.collection["choices"]
+    assert v.ask["interactive"] is False and v.timer["active"] is False
+
+
+def test_ask_on_a_loading_collection_shows_a_friendly_line(ui):
+    examples_loading(ui)
+    assert last(ask_flow(ui.api, "What GDP growth?", "examples")).status == LOADING_TEXT
 
 
 def test_ui_needs_its_own_login_and_api_still_needs_the_key(ui):
     c = ui.client
-    assert c.get("/", follow_redirects=False).headers["location"] == "/ui/"
+    assert c.get("/", follow_redirects=False).headers["location"] == "/ui/?__theme=light"
     assert c.get("/ui/gradio_api/info").status_code == 401
     assert c.post("/ui/login", data={"username": "vdqa", "password": "wrong"}).status_code == 400
     assert c.post("/ui/login", data={"username": "other", "password": "pw"}).status_code == 400

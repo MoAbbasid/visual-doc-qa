@@ -100,6 +100,15 @@ class Store:
                 self._q("SELECT page_id, label, text, image_path FROM pages WHERE collection_id=? ORDER BY rowid",
                         (cid,))]
 
+    def export_rows(self, cid: str) -> dict:
+        """The document and page rows of a collection, in insert order (for a snapshot)."""
+        return {
+            "documents": self._q("SELECT id, file_label, pdf_path, pages FROM documents WHERE collection_id=? "
+                                 "ORDER BY rowid", (cid,)),
+            "pages": self._q("SELECT page_id, document_id, page_no, label, text, image_path FROM pages "
+                             "WHERE collection_id=? ORDER BY rowid", (cid,)),
+        }
+
     def page(self, page_id: str) -> dict | None:
         rows = self._q("SELECT p.*, d.pdf_path FROM pages p JOIN documents d ON d.id=p.document_id WHERE p.page_id=?",
                        (page_id,))
@@ -163,6 +172,15 @@ class Store:
     def active_job_for(self, kind: str, cid: str) -> bool:
         rows = self._q("SELECT request_json FROM jobs WHERE kind=? AND status IN ('queued','running')", (kind,))
         return any(json.loads(r["request_json"]).get("collection_id") == cid for r in rows)
+
+    def active_job(self, cid: str) -> dict | None:
+        """The queued or running ingest or restore job of a collection."""
+        rows = self._q("SELECT id, request_json FROM jobs WHERE kind IN ('ingest','restore') "
+                       "AND status IN ('queued','running') ORDER BY rowid")
+        for r in rows:
+            if json.loads(r["request_json"]).get("collection_id") == cid:
+                return self.get_job(r["id"])
+        return None
 
     def fail_running_jobs(self, reason: str) -> int:
         return self._x("UPDATE jobs SET status='failed', error=?, finished_at=? WHERE status='running'",

@@ -1,6 +1,7 @@
 """Gradio UI at /ui. It is one client of the public API: every call goes over HTTP with the API key.
 The handlers are plain `def` generators. Gradio runs them in its thread pool, so a call from a handler
 to the API in the same process cannot block the server's event loop."""
+import html
 import io
 import secrets
 import time
@@ -17,10 +18,12 @@ from vdqa.ui.client import ApiClient, ApiError
 
 USER = "vdqa"
 POLL_S = 1.0
+REFRESH_S = 2.0  # the loading status line, while a collection has an ingest or restore job
 MAX_WAIT_S = 20 * 60
 
 STAGES = {
-    "waiting_for_model": "The model service is starting (about 1 min)",
+    "waiting_for_model": "The models are loading",
+    "restoring": "Loading saved page",
     "downloading": "Downloading file",
     "retrieving": "Finding pages",
     "reading": "Reading page",
@@ -30,7 +33,8 @@ STAGES = {
     "parsing": "Parsing document",
     "embedding": "Embedding page",
 }
-COUNTED = {"downloading", "reading", "rereading_images", "rendering", "parsing", "embedding"}
+COUNTED = {"downloading", "reading", "rereading_images", "rendering", "parsing", "embedding", "restoring"}
+LOADING_TEXT = "This collection is still loading. Ask again when it is ready."
 
 SITREPS = "who-sitreps"
 START_CHOICES = [("WHO Malaysia COVID-19 situation reports", SITREPS), ("Example reports", "examples")]  # load() updates
@@ -60,6 +64,14 @@ HEADER = """
 </div>
 """
 FORCE_LIGHT = "() => { document.body.classList.remove('dark'); }"
+CSS = """
+.vdqa-loading {display: grid; grid-template-columns: 16px 1fr; gap: 4px 8px; align-items: center; margin: 6px 0;
+               font-size: 14px}
+.vdqa-loading progress {grid-column: 2; width: 100%; height: 8px; accent-color: #0d9488}
+.vdqa-spin {width: 14px; height: 14px; box-sizing: border-box; border: 2px solid #99f6e4; border-top-color: #0f766e;
+            border-radius: 50%; animation: vdqa-spin 0.8s linear infinite}
+@keyframes vdqa-spin {to {transform: rotate(360deg)}}
+"""
 
 
 class AskView(NamedTuple):
@@ -69,6 +81,15 @@ class AskView(NamedTuple):
     info: str = ""
     checked: str = ""
     pages: list | None = None
+
+
+class RefreshView(NamedTuple):
+    collection: dict
+    status: str
+    docs: list
+    docs_box: dict
+    ask: dict
+    timer: dict
 
 
 class UploadView(NamedTuple):
@@ -95,6 +116,8 @@ def stage_text(job: dict) -> str:
 def error_text(e: ApiError) -> str:
     if e.status == 429:
         return f"The queue is full. Try again in {e.retry_after or 60} s."
+    if e.status == 409 and "ingesting" in e.message:
+        return LOADING_TEXT
     return f"Error: {e.message}"
 
 
@@ -174,12 +197,31 @@ def done_view(api: ApiClient, res: dict) -> AskView:
     return AskView("Done", answer, source, info, checked, pages)
 
 
-def collection_choices(api: ApiClient) -> tuple[list[tuple[str, str]], str]:
-    cols = api.collections()
-    choices = [(f"{c['name']} ({c['pages']} pages)", c["id"]) for c in cols if c["status"] == "ready"]
-    waiting = [f"{c['name']} ({c['status']}" + (f": {c['error']}" if c.get("error") else "") + ")"
-               for c in cols if c["status"] != "ready"]
-    return choices, ("Not ready: " + "; ".join(waiting)) if waiting else ""
+def collection_choices(cols: list[dict]) -> list[tuple[str, str]]:
+    """All collections, with their state, so an example can pick one that still loads."""
+    def state(c):
+        return f"{c['pages']} pages" if c["status"] == "ready" else ("failed" if c["status"] == "failed" else "loading")
+
+    return [(f"{c['name']} ({state(c)})", c["id"]) for c in cols]
+
+
+def status_html(cols: list[dict]) -> str:
+    """One line for each collection that is not ready: spinner, stage and progress bar. Empty when all are ready."""
+    lines = []
+    for c in cols:
+        if c["status"] == "ready":
+            continue
+        name, job = html.escape(c["name"]), c.get("job")
+        if job:
+            p = job.get("progress") or {}
+            bar = (f'<progress value="{p["done"]}" max="{p["total"]}"></progress>' if p.get("done") and p.get("total")
+                   else "<progress></progress>")  # no value: the bar moves, with no count
+            lines.append(f'<div class="vdqa-loading"><span class="vdqa-spin"></span>'
+                         f'<span>{name}: {html.escape(stage_text(job))}</span>{bar}</div>')
+        else:
+            error = f" ({html.escape(c['error'])})" if c.get("error") else ""
+            lines.append(f'<div class="vdqa-loading"><span></span><span>{name}: {html.escape(c["status"])}{error}</span></div>')
+    return "".join(lines)
 
 
 def documents_table(api: ApiClient, cid: str | None) -> tuple[list[list], str]:
@@ -188,6 +230,27 @@ def documents_table(api: ApiClient, cid: str | None) -> tuple[list[list], str]:
     docs = api.collection(cid)["documents"]
     pages = sum(d["pages"] for d in docs)
     return [[d["label"], d["pages"]] for d in docs], f"{len(docs)} document{'s' * (len(docs) != 1)}, {pages} pages"
+
+
+def refresh_view(api: ApiClient, cid: str | None) -> RefreshView:
+    """The collection list, the loading status, the documents table and the Ask state, for the chosen collection.
+    The page calls it at load, every REFRESH_S while a collection has a job, and when the collection changes."""
+    cols = api.collections()
+    by_id = {c["id"]: c for c in cols}
+    collection = gr.update(choices=collection_choices(cols))
+    if cid not in by_id:  # first load, or the collection is gone. Else never set the value: a late timer tick
+        cid = SITREPS if SITREPS in by_id else (cols[0]["id"] if cols else None)  # would undo the user's pick
+        collection = gr.update(choices=collection_choices(cols), value=cid)
+    ready = bool(cid) and by_id[cid]["status"] == "ready"
+    rows, summary = documents_table(api, cid) if ready else ([], "")
+    return RefreshView(
+        collection=collection,
+        status=status_html(cols),
+        docs=rows,
+        docs_box=gr.update(label=f"Documents in this collection: {summary}" if summary else "Documents in this collection"),
+        ask=gr.update(interactive=ready),
+        timer=gr.update(active=any(c.get("job") for c in cols)),
+    )
 
 
 def upload_flow(api: ApiClient, path: str | None, name: str | None, poll_s: float = POLL_S,
@@ -209,8 +272,9 @@ def upload_flow(api: ApiClient, path: str | None, name: str | None, poll_s: floa
             yield UploadView(f"Upload failed: {job['error']}", same, same)
             return
         pages = sum(d["pages"] for d in api.collection(cid)["documents"])
-        choices, note = collection_choices(api)
-        yield UploadView(f"Ready: {name} ({pages} pages)", gr.update(choices=choices, value=cid), gr.update(value=note))
+        cols = api.collections()
+        yield UploadView(f"Ready: {name} ({pages} pages)", gr.update(choices=collection_choices(cols), value=cid),
+                         status_html(cols))
     except ApiError as e:
         yield UploadView(error_text(e) if e.status == 429 else f"Upload failed: {e.message}", same, same)
 
@@ -224,9 +288,11 @@ def build_ui(api: ApiClient, poll_s: float = POLL_S) -> gr.Blocks:
                                       placeholder="Ask about any number, table or statement in the documents")
                 ask = gr.Button("Ask", variant="primary", elem_id="ask")
                 collection = gr.Dropdown(label="Collection", choices=START_CHOICES, value=SITREPS, elem_id="collection")
-                note = gr.Markdown(elem_id="not-ready")
+                loading = gr.HTML(elem_id="loading")
+                timer = gr.Timer(REFRESH_S, active=False)
                 with gr.Accordion("Documents in this collection", open=False) as docs_box:
-                    docs = gr.Dataframe(headers=["Document", "Pages"], interactive=False, wrap=True, max_height=220)
+                    docs = gr.Dataframe(headers=["Document", "Pages"], interactive=False, wrap=True, max_height=220,
+                                        elem_id="docs")
                 gr.Examples(EXAMPLES, inputs=[question, collection], examples_per_page=4)
                 with gr.Accordion("Upload a PDF (at most 30 MB and 50 pages)", open=False):
                     pdf = gr.File(label="PDF", file_types=[".pdf"], type="filepath", elem_id="upload-file")
@@ -253,15 +319,8 @@ def build_ui(api: ApiClient, poll_s: float = POLL_S) -> gr.Blocks:
         def on_upload(path, label):
             yield from upload_flow(api, path, label, poll_s)
 
-        def on_load():
-            choices, waiting = collection_choices(api)
-            ids = [c[1] for c in choices]
-            return gr.update(choices=choices, value=SITREPS if SITREPS in ids else (ids or [None])[0]), waiting
-
-        def on_collection(cid):
-            rows, summary = documents_table(api, cid)
-            return rows, gr.update(label=f"Documents in this collection: {summary}" if summary else
-                                   "Documents in this collection")
+        def on_refresh(cid=None):
+            return refresh_view(api, cid)
 
         def resize(h, step):
             h = max(300, min(1100, h + step))
@@ -270,9 +329,11 @@ def build_ui(api: ApiClient, poll_s: float = POLL_S) -> gr.Blocks:
         outputs = [status, answer, source, info, checked, gallery]
         ask.click(on_ask, [question, collection], outputs)
         question.submit(on_ask, [question, collection], outputs)
-        upload.click(on_upload, [pdf, name], [upload_status, collection, note])
-        ui.load(on_load, None, [collection, note])
-        collection.change(on_collection, collection, [docs, docs_box])
+        upload.click(on_upload, [pdf, name], [upload_status, collection, loading])
+        refreshed = [collection, loading, docs, docs_box, ask, timer]
+        ui.load(on_refresh, None, refreshed)
+        timer.tick(on_refresh, collection, refreshed)
+        collection.change(on_refresh, collection, refreshed)
         minus.click(lambda h: resize(h, -80), page_h, [page_h, gallery])
         plus.click(lambda h: resize(h, 80), page_h, [page_h, gallery])
     ui.queue(default_concurrency_limit=10)  # the API queue (10 waiting, then 429) is the real limit
@@ -292,4 +353,4 @@ def mount_ui(app: FastAPI, settings: Settings) -> None:
     gr.mount_gradio_app(app, build_ui(api), path="/ui", auth=login,
                         auth_message="User name: vdqa. Password: the UI password (VDQA_UI_PASSWORD).",
                         footer_links=[], run_history=False, max_file_size="30mb",
-                        theme=gr.themes.Soft(primary_hue="teal", neutral_hue="slate"), js=FORCE_LIGHT)
+                        theme=gr.themes.Soft(primary_hue="teal", neutral_hue="slate"), js=FORCE_LIGHT, css=CSS)

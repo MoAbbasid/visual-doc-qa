@@ -19,6 +19,7 @@ BUILTINS = {
     "who-sitreps": "WHO Malaysia COVID-19 situation reports",
     "examples": "Example reports (World Bank, DOSM)",
 }
+LOCAL_SUBDIRS = {"who-sitreps": "sitreps", "examples": "examples"}  # sub-folders of a VDQA_BUILTIN_DIR
 FIRST, LAST = 60, 98
 EXAMPLE_URLS = {
     "worldbank-malaysia-economic-monitor-oct-2025.pdf": "https://openknowledge.worldbank.org/server/api/core/bitstreams/39e33781-ca7f-4f11-90e9-462364f00077/content",

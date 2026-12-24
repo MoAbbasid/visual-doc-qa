@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 from vdqa import __version__, tracing
+from vdqa.api import snapshots
 from vdqa.api.cache import SqliteAnswerCache
 from vdqa.api.routes import public, v1
 from vdqa.api.store import Store
@@ -36,8 +37,9 @@ def create_app(settings: Settings | None = None, models: HttpModelClient | None 
             col = store.get_collection(cid)
             if col is None:
                 store.create_collection(cid, name, True)
-            if (col is None or col["status"] != "ready") and not store.active_job_for("ingest", cid):
-                store.create_job("ingest", {"collection_id": cid})
+            if (col is None or col["status"] != "ready") and store.active_job(cid) is None:
+                restore = snapshots.usable(settings.snapshot_dir, cid, settings.rebuild_builtins)
+                store.create_job("restore" if restore else "ingest", {"collection_id": cid})
         worker = JobWorker(store, SqliteAnswerCache(db), models, settings)
         app.state.settings, app.state.store, app.state.cache = settings, store, worker.cache
         app.state.models, app.state.worker = models, worker
@@ -53,7 +55,7 @@ def create_app(settings: Settings | None = None, models: HttpModelClient | None 
     if _mount_ui(app, settings):
         @app.get("/", include_in_schema=False)
         def root():
-            return RedirectResponse("/ui/")
+            return RedirectResponse("/ui/?__theme=light")  # the login page is light too
     return app
 
 

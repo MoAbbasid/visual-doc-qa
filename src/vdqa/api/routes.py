@@ -80,9 +80,22 @@ def readyz(request: Request):
     return JSONResponse(h, status_code=200 if h.get("status") == "ready" else 503)
 
 
+def job_brief(store, job: dict | None) -> dict | None:
+    if job is None:
+        return None
+    return {"id": job["id"], "status": job["status"], "stage": job["stage"],
+            "progress": {"done": job["done"], "total": job["total"]} if job["stage"] else None,
+            "queue_position": store.queue_position(job["id"]) if job["status"] == "queued" else None}
+
+
 @v1.get("/collections")
 def list_collections(request: Request):
-    return request.app.state.store.list_collections()
+    """Each collection with its active ingest or restore job ("job"), so a client can show the loading progress."""
+    store = request.app.state.store
+    cols = store.list_collections()
+    for c in cols:
+        c["job"] = job_brief(store, store.active_job(c["id"])) if c["status"] != "ready" else None
+    return cols
 
 
 @v1.post("/collections", status_code=202)
